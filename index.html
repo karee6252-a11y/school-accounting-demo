@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <!-- PWA -->
+  <meta name="theme-color" content="#1a3a6b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="School System" />
+
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<title>School Accounting System — Demo</title>
+<meta name="claude:search" content="Interactive demo of a multi-school accounting and administration system in Arabic. Browse daily fee collection, student accounts and debts, expenses, buses, contractors, HR, uniform and party tickets, reports and analytics, all with fictional sample data. Opens straight on the admin dashboard, no sign-in.">
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    /* ===== صفحة الدخول — تصميم v3 ===== */
+    body { background: #f3f4f7; }
+    .lg-shell {
+      min-height: 100vh; min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(380px, 46%) 1fr;
+    }
+
+    /* الجانب التعريفي — بياخد لون المدرسة المختارة */
+    .lg-brand {
+      position: relative;
+      overflow: hidden;
+      color: #fff;
+      padding: 3rem 3.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(600px 380px at 100% 0%, color-mix(in srgb, var(--secondary) 38%, transparent), transparent 65%),
+        radial-gradient(520px 420px at 0% 100%, rgba(255,255,255,0.10), transparent 60%),
+        linear-gradient(160deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 72%, #000) 100%);
+      transition: background 0.5s ease;
+    }
+    .lg-brand::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 70% at 30% 40%, #000, transparent 75%);
+      pointer-events: none;
+    }
+    .lg-brand > * { position: relative; z-index: 1; }
+    .lg-brand-top { display: flex; align-items: center; gap: 0.75rem; }
+    .lg-mark {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lg-brand-name { font-weight: 800; font-size: 1rem; opacity: 0.95; }
+    .lg-brand-name small { display: block; font-weight: 600; font-size: 0.74rem; opacity: 0.7; }
+
+    .lg-hero h2 {
+      font-size: clamp(1.8rem, 2.6vw, 2.5rem);
+      font-weight: 900;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.9rem;
+    }
+    .lg-hero h2 span { color: color-mix(in srgb, var(--secondary) 75%, #fff); }
+    .lg-hero p { font-size: 0.98rem; opacity: 0.8; max-width: 440px; line-height: 1.8; }
+    .lg-features { display: grid; gap: 0.7rem; margin-top: 1.75rem; max-width: 440px; }
+    .lg-feature {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 0.88rem; font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .lg-feature i {
+      width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.14); font-style: normal;
+    }
+    .lg-logos { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .lg-logos img {
+      width: 46px; height: 46px; object-fit: contain;
+      background: #fff; border-radius: 13px; padding: 5px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      opacity: 0.75; cursor: pointer;
+    }
+    .lg-logos img:hover, .lg-logos img.on { opacity: 1; transform: translateY(-3px); }
+    .lg-logos-label { font-size: 0.75rem; opacity: 0.7; font-weight: 700; margin-bottom: 0.6rem; }
+
+    /* جانب الفورم */
+    .lg-form-side {
+      display: flex; align-items: center; justify-content: center;
+      padding: 2.5rem 1.5rem;
+    }
+    .lg-form { width: 100%; max-width: 440px; animation: fadeInUp 0.5s var(--ease-out); }
+    .lg-form-head { margin-bottom: 1.6rem; }
+    .lg-form-head h1 { font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); }
+    .lg-form-head p { color: var(--text-light); font-size: 0.9rem; font-weight: 600; margin-top: 0.25rem; }
+
+    .section-label {
+      font-size: 0.8rem; font-weight: 800; color: var(--text-mid);
+      margin-bottom: 0.6rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .school-selector-section { margin-bottom: 1.35rem; }
+    .school-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0; }
+    .school-option {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 0.7rem 0.75rem;
+      gap: 0.6rem;
+      box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+    }
+    .school-option:hover { transform: translateY(-1px); background: #fff; border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
+    .school-option.active {
+      border-color: var(--primary);
+      background: var(--tint);
+      box-shadow: var(--ring);
+    }
+    .school-option img { width: 36px; height: 36px; border-radius: 10px; background: #fff; border: 1px solid var(--border); padding: 2px; }
+    .school-option-name { font-size: 0.8rem; line-height: 1.35; }
+    .school-option .color-dot { display: none; }
+    .school-option.active::after {
+      content: '✓';
+      position: absolute; left: 0.55rem; top: 0.45rem;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      font-size: 0.66rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .selected-school-preview { display: none !important; }
+
+    .field-icon { position: relative; }
+    .field-icon > svg.lead {
+      position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%);
+      color: #9ca3af; pointer-events: none;
+    }
+    .field-icon .form-input { padding-right: 2.6rem; height: 48px; }
+    .pwd-toggle {
+      position: absolute; left: 0.55rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--text-light);
+      width: 34px; height: 34px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pwd-toggle:hover { background: #f3f4f6; color: var(--primary); }
+
+    .lg-row { display: flex; align-items: center; justify-content: space-between; margin: 0.25rem 0 1.25rem; }
+    #loginBtn { height: 50px; font-size: 1rem; border-radius: 12px; }
+
+    .admin-link {
+      text-align: center; margin-top: 1.35rem;
+      font-size: 0.82rem; color: var(--text-light);
+      padding-top: 1.1rem; border-top: 1px dashed var(--border-strong);
+    }
+    .admin-link a { color: var(--primary); text-decoration: none; font-weight: 800; }
+    .admin-link a:hover { text-decoration: underline; }
+    .admin-toggle-area {
+      align-items: center; justify-content: center; gap: 0.5rem;
+      font-size: 0.82rem; color: var(--text-mid); font-weight: 700;
+      margin-bottom: 1.1rem; padding: 0.75rem;
+      border-radius: 12px; background: #fffaeb; border: 1px solid #fedf89;
+    }
+    .admin-mode-badge {
+      display: inline-block; padding: 0.15rem 0.6rem;
+      background: #f79009; color: #fff;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+    }
+    .lg-foot { text-align: center; font-size: 0.72rem; color: var(--text-light); margin-top: 1.6rem; opacity: 0.8; }
+
+    /* موبايل وتابلت: الجانب التعريفي يبقى هيدر صغير */
+    @media (max-width: 900px) {
+      .lg-shell { grid-template-columns: 1fr; }
+      .lg-brand { padding: max(1.25rem, env(safe-area-inset-top, 0px)) 1.25rem 2.25rem; gap: 1rem; }
+      .lg-hero h2 { font-size: 1.35rem; margin-bottom: 0.3rem; }
+      .lg-hero p { font-size: 0.85rem; }
+      .lg-features, .lg-logos-wrap { display: none; }
+      .lg-form-side { padding: 0 0.9rem 2rem; margin-top: -1.25rem; align-items: flex-start; }
+      .lg-form {
+        background: #fff; border: 1px solid var(--border);
+        border-radius: 20px; padding: 1.35rem 1.1rem;
+        box-shadow: var(--shadow-lg);
+      }
+      .lg-form-head h1 { font-size: 1.3rem; }
+    }
+  </style>
+<script>try{location.replace("dashboard.html")}catch(e){}</script>
+</head>
+<body>
+
+<div class="lg-shell">
+
+  <!-- الجانب التعريفي -->
+  <aside class="lg-brand">
+    <div class="lg-brand-top">
+      <div class="lg-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </div>
+      <div class="lg-brand-name">نظام المحاسبة المدرسية<small id="lgBrandSchool">إدارة مالية موحّدة للمدارس</small></div>
+    </div>
+
+    <div class="lg-hero">
+      <h2>كل حسابات المدرسة<br><span>في مكان واحد</span></h2>
+      <p>التحصيل والمديونيات والمصروفات والتقارير — بشكل منظم وواضح، ولحظة بلحظة.</p>
+      <div class="lg-features">
+        <div class="lg-feature"><i>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </i>تحصيل يومي وإيصالات فورية</div>
+        <div class="lg-feature"><i>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </i>متابعة المديونيات والتسويات</div>
+        <div class="lg-feature"><i>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </i>تقارير يومية وأسبوعية وشهرية</div>
+      </div>
+    </div>
+
+    <div class="lg-logos-wrap">
+      <div class="lg-logos-label">المدارس</div>
+      <div class="lg-logos" id="schoolLogos"></div>
+    </div>
+  </aside>
+
+  <!-- الفورم -->
+  <main class="lg-form-side">
+    <div class="lg-form">
+
+      <div class="lg-form-head">
+        <h1>أهلاً بيك 👋</h1>
+        <p>سجّل دخولك عشان تكمل شغلك</p>
+      </div>
+
+      <!-- Alert -->
+      <div class="alert alert-error hidden" id="loginAlert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="loginAlertMsg"></span>
+      </div>
+
+      <!-- Admin mode indicator -->
+      <div class="admin-toggle-area" id="adminModeArea" style="display:none">
+        <span class="admin-mode-badge">وضع الأدمن</span>
+        <span>الدخول على كل المدارس</span>
+      </div>
+
+      <!-- School Selector -->
+      <div class="school-selector-section" id="schoolSelectorSection">
+        <div class="section-label">اختر المدرسة</div>
+        <div class="school-selector" id="schoolSelector"></div>
+      </div>
+
+      <!-- Selected School Preview (مخفي — الاختيار باين على الكارت نفسه) -->
+      <div class="selected-school-preview" id="selectedPreview">
+        <img id="previewLogo" src="" alt="" />
+        <span class="selected-school-preview-name" id="previewName"></span>
+      </div>
+
+      <!-- Login Form -->
+      <div>
+        <div class="form-group">
+          <label class="form-label" for="emailInput">البريد الإلكتروني <span class="required">*</span></label>
+          <div class="field-icon">
+            <svg class="lead" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" class="form-input" id="emailInput" placeholder="example@school.com" autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">كلمة المرور <span class="required">*</span></label>
+          <div class="field-icon pwd-wrapper">
+            <svg class="lead" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" class="form-input" id="passwordInput" placeholder="••••••••" style="padding-left: 2.9rem;" autocomplete="current-password" />
+            <button class="pwd-toggle" onclick="togglePassword()" type="button" id="pwdToggleBtn" aria-label="إظهار كلمة المرور">
+              <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg-row">
+          <div class="form-check">
+            <input type="checkbox" id="rememberMe" checked />
+            <label for="rememberMe">تذكرني</label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">
+          <span id="loginBtnText">تسجيل الدخول</span>
+          <span id="loginBtnLoader" class="hidden">جاري...</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+
+      <div class="admin-link">
+        <p>للأدمن فقط: <a href="#" onclick="toggleAdminMode(event)">الدخول كأدمن</a></p>
+      </div>
+
+      <div class="lg-foot">Designed by Eng. Kareem Ali Mousa</div>
+    </div>
+  </main>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="mock-firebase.js?v=2"></script>
+<script>/* DEMO: no login */</script>
+<script src="firebase-config.js?v=3.9"></script>
+<script>
+  let selectedSchool = null;
+  let isAdminMode = false;
+
+  function renderSchools() {
+    const selector = document.getElementById('schoolSelector');
+    selector.innerHTML = '';
+    Object.values(SCHOOLS).forEach(school => {
+      const div = document.createElement('div');
+      div.className = 'school-option';
+      div.dataset.id = school.id;
+      div.innerHTML = `
+        <img src="${school.logo}" alt="${school.name}" onerror="this.style.display='none'" />
+        <span class="color-dot" style="background:${school.primaryColor}"></span>
+        <span class="school-option-name">${school.name}</span>
+      `;
+      div.addEventListener('click', () => selectSchool(school));
+      selector.appendChild(div);
+    });
+    // لوجوهات المدارس في الجانب التعريفي — الضغط عليها بيختار المدرسة
+    const logos = document.getElementById('schoolLogos');
+    if (logos) {
+      logos.innerHTML = '';
+      Object.values(SCHOOLS).forEach(school => {
+        const img = document.createElement('img');
+        img.src = school.logo; img.alt = school.name; img.title = school.name;
+        img.dataset.logoId = school.id;
+        img.onerror = () => { img.style.display = 'none'; };
+        img.addEventListener('click', () => { if (!isAdminMode) selectSchool(school); });
+        logos.appendChild(img);
+      });
+    }
+  }
+
+  function selectSchool(school) {
+    selectedSchool = school;
+    document.querySelectorAll('.school-option').forEach(el => el.classList.remove('active'));
+    document.querySelector(`[data-id="${school.id}"]`).classList.add('active');
+    document.getElementById('previewLogo').src = school.logo;
+    document.getElementById('previewName').textContent = school.name;
+    document.getElementById('selectedPreview').classList.add('show');
+    document.documentElement.style.setProperty('--primary', school.primaryColor);
+    document.documentElement.style.setProperty('--secondary', school.secondaryColor);
+    document.documentElement.style.setProperty('--accent', school.accentColor);
+    document.querySelectorAll('#schoolLogos img').forEach(el => el.classList.toggle('on', el.dataset.logoId === school.id));
+    const bs = document.getElementById('lgBrandSchool');
+    if (bs) bs.textContent = school.name;
+    const tc = document.querySelector('meta[name=theme-color]');
+    if (tc) tc.setAttribute('content', school.primaryColor);
+  }
+
+  function toggleAdminMode(e) {
+    e.preventDefault();
+    isAdminMode = !isAdminMode;
+    const schoolSection   = document.getElementById('schoolSelectorSection');
+    const adminArea       = document.getElementById('adminModeArea');
+    const selectedPreview = document.getElementById('selectedPreview');
+
+    if (isAdminMode) {
+      schoolSection.style.display = 'none';
+      selectedPreview.classList.remove('show');
+      adminArea.style.display = 'flex';
+      document.documentElement.style.setProperty('--primary', '#1a3a6b');
+      document.documentElement.style.setProperty('--secondary', '#c8a951');
+      document.documentElement.style.setProperty('--accent', '#e8f0fe');
+    } else {
+      schoolSection.style.display = 'block';
+      adminArea.style.display = 'none';
+    }
+  }
+
+  function togglePassword() {
+    const input = document.getElementById('passwordInput');
+    const icon  = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    } else {
+      input.type = 'password';
+      icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+  }
+
+  function showAlert(msg, type = 'error') {
+    const alert = document.getElementById('loginAlert');
+    const msgEl = document.getElementById('loginAlertMsg');
+    alert.className = `alert alert-${type}`;
+    msgEl.textContent = msg;
+    alert.classList.remove('hidden');
+    setTimeout(() => alert.classList.add('hidden'), 5000);
+  }
+
+  async function handleLogin() {
+    const email    = document.getElementById('emailInput').value.trim();
+    const password = document.getElementById('passwordInput').value;
+    const btn      = document.getElementById('loginBtn');
+    const btnText  = document.getElementById('loginBtnText');
+    const btnLoader= document.getElementById('loginBtnLoader');
+
+    if (!email || !password) {
+      showAlert('من فضلك ادخل البريد الإلكتروني وكلمة المرور');
+      return;
+    }
+    if (!isAdminMode && !selectedSchool) {
+      showAlert('من فضلك اختر المدرسة أولاً');
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = 'جاري الدخول...';
+    btnLoader.classList.remove('hidden');
+
+    try {
+      const remember = !!document.getElementById('rememberMe')?.checked;
+      // Firebase: LOCAL يخلي الدخول يفضل بعد إغلاق الـ PWA
+      await auth.setPersistence(
+        remember
+          ? firebase.auth.Auth.Persistence.LOCAL
+          : firebase.auth.Auth.Persistence.SESSION
+      );
+
+      const result = await auth.signInWithEmailAndPassword(email, password);
+      const user = result.user;
+
+      const saveRememberMeta = (schoolId) => {
+        try {
+          if (remember) {
+            localStorage.setItem('remembered_email', email);
+            if (schoolId) localStorage.setItem('remembered_school', schoolId);
+            localStorage.setItem(SESSION_PERSIST_KEY, '1');
+          } else {
+            localStorage.removeItem('remembered_email');
+            localStorage.removeItem('remembered_school');
+            localStorage.setItem(SESSION_PERSIST_KEY, '0');
+          }
+        } catch (_) { /* ignore */ }
+      };
+
+      // ── ADMIN ──
+      if (ADMINS.includes(email)) {
+        const schoolId = isAdminMode
+          ? Object.keys(SCHOOLS)[0]
+          : (selectedSchool?.id || Object.keys(SCHOOLS)[0]);
+        SESSION.set(
+          { uid: user.uid, email, role: 'admin', schoolId, name: 'مدير النظام' },
+          { persist: remember }
+        );
+        saveRememberMeta(schoolId);
+        window.location.href = 'admin.html';
+        return;
+      }
+
+      if (!selectedSchool) {
+        showAlert('من فضلك اختر المدرسة');
+        return;
+      }
+
+      // ── HR ──
+      if (selectedSchool.hrUsers?.includes(email)) {
+        SESSION.set({
+          uid: user.uid, email, role: 'hr',
+          schoolId: selectedSchool.id,
+          schoolName: selectedSchool.name,
+          name: getUserDisplayName(email)
+        }, { persist: remember });
+        saveRememberMeta(selectedSchool.id);
+        window.location.href = 'hr.html';
+        return;
+      }
+
+      // ── شئون الطلاب ──
+      if (selectedSchool.shu2onUsers?.includes(email)) {
+        SESSION.set({
+          uid: user.uid, email, role: 'shu2on',
+          schoolId: selectedSchool.id,
+          schoolName: selectedSchool.name,
+          name: getUserDisplayName(email)
+        }, { persist: remember });
+        saveRememberMeta(selectedSchool.id);
+        window.location.href = 'student-affairs.html';
+        return;
+      }
+
+      // ── الموردون والمقاولون ──
+      if (selectedSchool.contractorsUsers?.includes(email)) {
+        SESSION.set({
+          uid: user.uid, email, role: 'contractors',
+          schoolId: selectedSchool.id,
+          schoolName: selectedSchool.name,
+          name: getUserDisplayName(email)
+        }, { persist: remember });
+        saveRememberMeta(selectedSchool.id);
+        window.location.href = 'contractors.html';
+        return;
+      }
+
+      // ── ACCOUNTANT ──
+      if (!selectedSchool.users.includes(email)) {
+        showAlert('هذا الحساب غير مصرح له بالدخول على هذه المدرسة');
+        auth.signOut();
+        return;
+      }
+
+      SESSION.set({
+        uid: user.uid, email, role: 'accountant',
+        schoolId: selectedSchool.id,
+        schoolName: selectedSchool.name,
+        name: getUserDisplayName(email)
+      }, { persist: remember });
+      saveRememberMeta(selectedSchool.id);
+
+      window.location.href = 'dashboard.html';
+
+    } catch (error) {
+      let msg = 'حدث خطأ في تسجيل الدخول';
+      if (error.code === 'auth/user-not-found')              msg = 'البريد الإلكتروني غير مسجل';
+      else if (error.code === 'auth/wrong-password')         msg = 'كلمة المرور غير صحيحة';
+      else if (error.code === 'auth/too-many-requests')      msg = 'تم تجاوز عدد المحاولات، حاول لاحقاً';
+      else if (error.code === 'auth/network-request-failed') msg = 'تحقق من الاتصال بالإنترنت';
+      showAlert(msg);
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'تسجيل الدخول';
+      btnLoader.classList.add('hidden');
+    }
+  }
+
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
+
+  // PWA الإجباري + الأيقونة من pwa.js
+  if (window.MohasbaPWA) MohasbaPWA.init();
+
+  renderSchools();
+
+  const rememberedEmail  = localStorage.getItem('remembered_email');
+  const rememberedSchool = localStorage.getItem('remembered_school');
+  if (rememberedEmail) {
+    document.getElementById('emailInput').value = rememberedEmail;
+    document.getElementById('rememberMe').checked = true;
+  }
+  if (rememberedSchool && SCHOOLS[rememberedSchool]) {
+    selectSchool(SCHOOLS[rememberedSchool]);
+  }
+
+  function redirectBySession(session) {
+    if (!session) return;
+    if (session.role === 'admin') window.location.href = 'admin.html';
+    else if (session.role === 'hr') window.location.href = 'hr.html';
+    else if (session.role === 'shu2on') window.location.href = 'student-affairs.html';
+    else if (session.role === 'contractors') window.location.href = 'contractors.html';
+    else window.location.href = 'dashboard.html';
+  }
+
+  // جلسة محفوظة (تذكرني / PWA) → دخول مباشر
+  const session = SESSION.get();
+  if (session) {
+    redirectBySession(session);
+  } else {
+    // Firebase لسه مسجّل (LOCAL) لكن الـ SESSION اتمسحت → ابنِ الجلسة وكمّل
+    auth.onAuthStateChanged((user) => {
+      if (!user) return;
+      if (SESSION.get()) {
+        redirectBySession(SESSION.get());
+        return;
+      }
+      const rebuilt = buildSessionFromUser(user);
+      if (rebuilt) {
+        SESSION.set(rebuilt, { persist: SESSION.shouldPersist() });
+        redirectBySession(rebuilt);
+      }
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <!-- PWA -->
+  <meta name="theme-color" content="#1a3a6b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="School System" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<title>باكدج التصوير - نظام المحاسبة</title>
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    .photo-header-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .photo-header-banner h2 { font-size: 1.2rem; font-weight: 900; margin-bottom: 0.2rem; }
+    .photo-header-banner p  { font-size: 0.82rem; opacity: 0.85; }
+
+    .photo-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .photo-stat {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: flex; flex-direction: column; gap: 0.25rem;
+    }
+    .photo-stat .ps-icon  { font-size: 1.5rem; }
+    .photo-stat .ps-val   { font-size: 1.5rem; font-weight: 900; color: var(--primary); }
+    .photo-stat .ps-label { font-size: 0.75rem; color: var(--text-light); font-weight: 600; }
+
+    .photo-tabs {
+      display: flex; gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      background: var(--card-bg);
+      padding: 0.5rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .photo-tab {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm); border: none;
+      background: transparent; color: var(--text-mid);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+      transition: var(--transition); text-align: center;
+    }
+    .photo-tab.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .photo-tab:not(.active):hover { background: var(--accent); color: var(--primary); }
+
+    .student-grid { display: flex; flex-direction: column; gap: 0.5rem; }
+    .student-card {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 0.875rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      transition: var(--transition); gap: 1rem;
+    }
+    .student-card.has-photo { border-color: var(--secondary); background: var(--accent); }
+    .student-card .sc-left  { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+    .student-card .sc-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 900; color: var(--primary);
+      flex-shrink: 0; flex-direction: column; line-height: 1.2;
+    }
+    .student-card.has-photo .sc-avatar { background: var(--primary); color: white; border-color: var(--primary); }
+    .student-card .sc-name  { font-weight: 800; font-size: 0.95rem; color: var(--text-dark); }
+    .student-card .sc-meta  { font-size: 0.75rem; color: var(--text-light); margin-top: 0.1rem; }
+    .student-card .sc-price { font-size: 0.85rem; font-weight: 800; color: var(--primary); white-space: nowrap; flex-shrink: 0; }
+    .badge-photo   { background: var(--accent); color: var(--primary); border: 1px solid var(--secondary); padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+
+    .price-pills { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+    .price-pill  {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.4rem 0.875rem;
+      border-radius: 20px; background: var(--accent);
+      border: 1.5px solid var(--secondary);
+      font-size: 0.82rem; font-weight: 700; color: var(--primary);
+    }
+    .price-pill .pill-price { font-size: 1rem; font-weight: 900; color: var(--primary); }
+
+    .filter-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: flex-end; }
+    .filter-row .form-group { flex: 1; min-width: 120px; margin-bottom: 0; }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: white; border-radius: 20px;
+      padding: 2rem; width: 100%; max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+      transform: scale(0.9) translateY(20px);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-overlay.show .modal-box { transform: scale(1) translateY(0); }
+
+    .photo-receipt {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      border-radius: 14px; padding: 1.25rem 1.5rem;
+      color: white; margin-bottom: 1.25rem;
+      position: relative; overflow: hidden; text-align: center;
+    }
+    /* .photo-receipt::before removed - was emoji decoration */
+    .photo-receipt .pr-school { font-size: 0.72rem; opacity: 0.7; margin-bottom: 0.3rem; }
+    .photo-receipt .pr-name   { font-size: 1.25rem; font-weight: 900; margin-bottom: 0.2rem; }
+    .photo-receipt .pr-grade  { font-size: 0.85rem; opacity: 0.8; margin-bottom: 0.75rem; }
+    .photo-receipt .pr-price  {
+      display: inline-block; padding: 0.3rem 1rem;
+      background: rgba(255,255,255,0.25); border-radius: 20px;
+      font-size: 1.1rem; font-weight: 900;
+    }
+    .photo-receipt .pr-note   { margin-top: 0.75rem; font-size: 0.72rem; opacity: 0.7; }
+
+    .send-options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .send-opt-btn {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.875rem 1.25rem;
+      border: 2px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--card-bg); cursor: pointer;
+      font-family: 'Cairo', sans-serif; font-size: 0.9rem; font-weight: 700;
+      color: var(--text-dark); transition: var(--transition);
+      text-decoration: none; text-align: right;
+    }
+    .send-opt-btn:hover { border-color: var(--secondary); background: var(--accent); }
+    .send-opt-btn .opt-icon { font-size: 1.5rem; }
+    .send-opt-btn .opt-text .opt-label { display: block; font-weight: 800; }
+    .send-opt-btn .opt-text .opt-sub   { display: block; font-size: 0.75rem; color: var(--text-light); }
+
+    .empty-photo { padding: 2.5rem; text-align: center; color: var(--text-light); }
+    .empty-photo .ep-icon  { font-size: 3rem; margin-bottom: 0.75rem; }
+    .empty-photo .ep-title { font-size: 1rem; font-weight: 700; color: var(--text-mid); }
+    .empty-photo .ep-sub   { font-size: 0.82rem; margin-top: 0.25rem; }
+
+    /* TABLE BORDERS */
+    .data-table { border-collapse: collapse; width: 100%; }
+    .data-table th {
+      border: 2px solid var(--primary) !important;
+      font-weight: 900 !important;
+      font-size: 0.88rem !important;
+    }
+    .data-table td {
+      border: 1.5px solid #c5cde8 !important;
+      font-weight: 700 !important;
+    }
+    .data-table tbody tr:hover td { border-color: var(--primary) !important; }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+
+    <div class="page-content">
+
+      <!-- BANNER -->
+      <div class="photo-header-banner animate-in">
+        <div>
+          <h2>باكدج التصوير</h2>
+          <p>حجز اختياري لطلاب الحفلة من KG1 و KG2 — سيظهر الحجز تلقائياً على تذكرة الحفلة</p>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="photo-stats animate-in">
+        <div class="photo-stat">
+          <span class="ps-val" id="statTotal">0</span>
+          <span class="ps-label">إجمالي الحجوزات</span>
+        </div>
+        <div class="photo-stat">
+          <span class="ps-val" id="statKG1">0</span>
+          <span class="ps-label">KG1 — 300 ج.م</span>
+        </div>
+        <div class="photo-stat">
+          <span class="ps-val" id="statKG2">0</span>
+          <span class="ps-label">KG2 — 400 ج.م</span>
+        </div>
+        <div class="photo-stat" id="statGrade6Box" style="display:none">
+          <span class="ps-val" id="statGrade6">0</span>
+          <span class="ps-label">Grade 6 — 500 ج.م</span>
+        </div>
+        <div class="photo-stat" id="statPrep3Box" style="display:none">
+          <span class="ps-val" id="statPrep3">0</span>
+          <span class="ps-label">Prep 3 — 500 ج.م</span>
+        </div>
+        <div class="photo-stat">
+          <span class="ps-val" id="statRevenue">0</span>
+          <span class="ps-label">إيراد (ج.م)</span>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="photo-tabs animate-in">
+        <button class="photo-tab active" onclick="showTab('book', this)">حجز جديد</button>
+        <button class="photo-tab" onclick="showTab('direct', this)">إضافة طالب مباشر</button>
+        <button class="photo-tab" onclick="showTab('list', this)">قائمة الحجوزات</button>
+      </div>
+
+      <!-- TAB 1: BOOK -->
+      <div id="tab-book" class="animate-in">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">طلاب عاديين (KG1 و KG2)</span>
+            <button class="btn btn-sm btn-secondary" onclick="loadPartyStudents()">تحديث</button>
+          </div>
+          <div class="card-body">
+            <div class="alert hidden" id="bookAlert"></div>
+
+            <!-- PRICE INFO -->
+            <div class="price-pills" id="pricePills">
+              <div class="price-pill"> KG1 <span class="pill-price">300 ج.م</span></div>
+              <div class="price-pill"> KG2 <span class="pill-price">400 ج.م</span></div>
+            </div>
+
+            <!-- FILTERS -->
+            <div class="filter-row">
+              <div class="form-group">
+                <label class="form-label">بحث بالاسم</label>
+                <input type="text" class="form-input" id="searchInput"
+                  placeholder="اكتب الاسم..." oninput="filterStudents()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">الصف</label>
+                <select class="form-select" id="gradeFilter" onchange="filterStudents()">
+                  <option value="">الكل</option>
+                  <option value="KG1">KG1 فقط</option>
+                  <option value="KG2">KG2 فقط</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الباكدج</label>
+                <select class="form-select" id="photoFilter" onchange="filterStudents()">
+                  <option value="">الكل</option>
+                  <option value="no">بدون باكدج</option>
+                  <option value="yes">محجوز </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- STUDENTS -->
+            <div id="studentGrid" class="student-grid">
+              <div style="padding:2rem;text-align:center"><div class="loading-spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: DIRECT STUDENT -->
+      <div id="tab-direct" style="display:none" class="animate-in">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">إضافة طالب مباشر للتصوير</span>
+            <button class="btn btn-sm btn-secondary" onclick="loadDirectStudents()">تحديث</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size:0.82rem;color:var(--text-light);margin-bottom:1rem">
+              يمكنك تسجيل أي طالب في باكدج التصوير بغض النظر عن اشتراكه في الحفلة
+            </p>
+            <div style="background:var(--accent);border:1.5px solid var(--secondary);border-radius:var(--radius-sm);padding:1.25rem;margin-bottom:1.5rem">
+              <div style="font-weight:900;color:var(--primary);margin-bottom:1rem;font-size:0.95rem">بيانات الطالب</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">اسم الطالب <span class="required">*</span></label>
+                  <input type="text" class="form-input" id="directName" placeholder="الاسم رباعي..." />
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">الصف <span class="required">*</span></label>
+                  <select class="form-select" id="directGrade" onchange="updateDirectPrice()">
+                    <option value="">اختر الصف</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">رقم التليفون</label>
+                  <input type="tel" class="form-input" id="directPhone" placeholder="01xxxxxxxxx" dir="ltr" />
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">طريقة الدفع <span class="required">*</span></label>
+                  <select class="form-select" id="directPayType">
+                    <option value="">اختر</option>
+                    <option value="cash">نقدي</option>
+                    <option value="bank_transfer">تحويل بنكي</option>
+                    <option value="instapay">إنستاباي</option>
+                    <option value="check">شيك</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--secondary);
+                          display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:0.82rem;color:var(--primary);font-weight:700">سعر الباكدج</span>
+                <span style="font-size:1.3rem;font-weight:900;color:var(--primary)" id="directPriceDisplay">— ج.م</span>
+              </div>
+              <div class="alert hidden" id="directAlert" style="margin-top:0.75rem"></div>
+              <button class="btn btn-primary w-full" id="directSaveBtn"
+                style="margin-top:1rem;background:var(--primary);border-color:var(--primary)"
+                onclick="saveDirectStudent()">
+                حفظ وتسجيل الطالب
+              </button>
+            </div>
+            <div style="font-weight:800;color:var(--text-dark);margin-bottom:0.75rem;font-size:0.9rem">
+              الطلاب المسجلين مباشرة
+            </div>
+            <div id="directStudentGrid" class="student-grid">
+              <div style="padding:2rem;text-align:center"><div class="loading-spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIST -->
+      <div id="tab-list" style="display:none" class="animate-in">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">قائمة حجوزات التصوير</span>
+            <div style="display:flex;gap:0.5rem">
+              <button class="btn btn-sm btn-secondary" onclick="exportExcel()">Excel</button>
+              <button class="btn btn-sm btn-secondary" onclick="exportPDF()">PDF</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding-bottom:0">
+            <div class="filter-row" style="margin-bottom:0.75rem">
+              <div class="form-group" style="margin-bottom:0;max-width:320px">
+                <label class="form-label">بحث بالاسم</label>
+                <input type="text" class="form-input" id="listSearchInput"
+                  placeholder="اكتب الاسم..." oninput="renderListTable()" />
+              </div>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>الاسم</th><th>الصف</th>
+                  <th>التليفون</th><th>المبلغ</th><th>طريقة الدفع</th><th>المصدر</th><th>إلغاء</th>
+                </tr>
+              </thead>
+              <tbody id="listTableBody">
+                <tr><td colspan="8"><div class="loading-spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM MODAL ===== -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+
+    <!-- STEP 1: Confirm -->
+    <div id="stepConfirm">
+      <h3 style="text-align:center;font-size:1.1rem;font-weight:900;margin-bottom:1.25rem">تأكيد حجز باكدج التصوير</h3>
+
+      <div style="background:var(--accent);border:1.5px solid var(--secondary);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1.25rem">
+        <div style="font-size:0.78rem;color:var(--primary);font-weight:700;margin-bottom:0.25rem">الطالب</div>
+        <div style="font-size:1.1rem;font-weight:900;color:var(--primary)" id="modalStudentName">-</div>
+        <div style="font-size:0.82rem;color:var(--primary);margin-top:0.15rem" id="modalStudentGrade">-</div>
+        <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--secondary);
+                    display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:0.82rem;color:var(--primary);font-weight:700">سعر الباكدج</span>
+          <span style="font-size:1.3rem;font-weight:900;color:var(--primary)" id="modalPrice">-</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">طريقة الدفع <span class="required">*</span></label>
+        <select class="form-select" id="modalPayType">
+          <option value="">اختر</option>
+          <option value="cash">نقدي</option>
+          <option value="bank_transfer">تحويل بنكي</option>
+          <option value="instapay">إنستاباي</option>
+          <option value="check">شيك</option>
+        </select>
+      </div>
+
+      <div class="alert hidden" id="modalAlert"></div>
+
+      <div style="display:flex;gap:0.5rem;margin-top:0.75rem">
+        <button class="btn btn-primary flex-1" id="confirmBtn" onclick="confirmBooking()"
+          style="background:var(--primary);border-color:var(--primary)">تأكيد الحجز</button>
+        <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Receipt -->
+    <div id="stepReceipt" style="display:none">
+      <div class="photo-receipt">
+        <div class="pr-school" id="receiptSchool">المدرسة</div>
+        <div style="font-size:0.72rem;opacity:0.75;margin-bottom:0.5rem"> باكدج التصوير</div>
+        <div class="pr-name"  id="receiptName">-</div>
+        <div class="pr-grade" id="receiptGrade">-</div>
+        <div class="pr-price" id="receiptPrice">-</div>
+        <div class="pr-note">سيظهر هذا الحجز تلقائياً على تذكرة الحفلة</div>
+      </div>
+
+      <div style="margin-bottom:1rem">
+        <div style="font-size:0.8rem;color:var(--text-light);margin-bottom:0.5rem">إرسال الإيصال عبر</div>
+        <div class="send-options" id="sendOptions"></div>
+      </div>
+
+      <button class="btn btn-outline w-full" onclick="closeModal()">إغلاق</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="mock-firebase.js?v=2"></script>
+<script src="firebase-config.js?v=3.9"></script>
+<script src="layout.js?v=2.6"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+<script>
+  renderLayout('photo-package', 'باكدج التصوير');
+
+  const session  = SESSION.get();
+  const schoolId = session.schoolId;
+  const school   = SESSION.getSchool();
+
+  // Grade 6 و Prep 3 بسعر 500
+  const PHOTO_PRICES = schoolId === 'bristol'
+    ? { 'KG1': 300, 'KG2': 400, 'Grade 6': 500, 'Prep 3': 500 }
+    : { 'KG1': 300, 'KG2': 400, 'Grade 6': 500, 'Prep 3': 500 };
+
+  // الصفوف المسموح بها
+  const ALLOWED_GRADES = ['KG1', 'KG2', 'Grade 6', 'Prep 3'];
+
+  // تحديث الـ UI — Grade 6 و Prep 3 متاحة لكل المدارس
+  const pills = document.getElementById('pricePills');
+  pills.innerHTML += `
+    <div class="price-pill"> Grade 6 <span class="pill-price">500 ج.م</span></div>
+    <div class="price-pill"> Prep 3 <span class="pill-price">500 ج.م</span></div>
+    <span style="font-size:0.78rem;color:var(--text-light)">الحجز اختياري — يظهر تلقائياً على تذكرة الحفلة</span>`;
+  const gradeFilter = document.getElementById('gradeFilter');
+  gradeFilter.innerHTML += `
+    <option value="Grade 6">Grade 6 فقط</option>
+    <option value="Prep 3">Prep 3 فقط</option>`;
+  if (schoolId === 'bristol') {
+    document.querySelector('.photo-header-banner p').textContent =
+      'حجز اختياري لطلاب الحفلة من KG1 و KG2 و Grade 6 و Prep 3 — سيظهر الحجز تلقائياً على تذكرة الحفلة';
+  } else {
+    document.querySelector('.photo-header-banner p').textContent =
+      'حجز اختياري لطلاب الحفلة من KG1 و KG2 و Grade 6 و Prep 3 — سيظهر الحجز تلقائياً على تذكرة الحفلة';
+  }
+
+  let allPartyStudents = [];
+  let currentStudent   = null;
+
+  // ==================== TABS ====================
+  function showTab(tab, btn) {
+    document.getElementById('tab-book').style.display   = tab === 'book'   ? 'block' : 'none';
+    document.getElementById('tab-direct').style.display = tab === 'direct' ? 'block' : 'none';
+    document.getElementById('tab-list').style.display   = tab === 'list'   ? 'block' : 'none';
+    document.querySelectorAll('.photo-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'list')   renderListTable();
+    if (tab === 'direct') loadDirectStudents();
+  }
+
+  // ==================== DIRECT STUDENT GRADES ====================
+  (function populateDirectGrades() {
+    const allGrades = ['KG1','KG2','Grade 6','Prep 3'];
+    const sel = document.getElementById('directGrade');
+    allGrades.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g; opt.textContent = g;
+      sel.appendChild(opt);
+    });
+  })();
+
+  function updateDirectPrice() {
+    const grade = document.getElementById('directGrade').value;
+    const price = PHOTO_PRICES[grade] || (grade ? 400 : 0);
+    document.getElementById('directPriceDisplay').textContent = grade ? price + ' ج.م' : '— ج.م';
+  }
+
+  let allDirectStudents = [];
+
+  // ==================== SAVE DIRECT STUDENT ====================
+  async function saveDirectStudent() {
+    const name    = document.getElementById('directName').value.trim();
+    const grade   = document.getElementById('directGrade').value;
+    const phone   = document.getElementById('directPhone').value.trim();
+    const payType = document.getElementById('directPayType').value;
+
+    const alertEl = document.getElementById('directAlert');
+    function showErr(msg) {
+      alertEl.className = 'alert alert-error';
+      alertEl.textContent = msg;
+      alertEl.classList.remove('hidden');
+      setTimeout(() => alertEl.classList.add('hidden'), 3500);
+    }
+
+    if (!name)    return showErr('أدخل اسم الضيف');
+    if (!grade)   return showErr('اختر الصف');
+    if (!payType) return showErr('اختر طريقة الدفع');
+
+    const price = PHOTO_PRICES[grade] || 400;
+    const btn   = document.getElementById('directSaveBtn');
+    btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+
+    try {
+      const docRef = await db.collection('partyAttendees').add({
+        schoolId,
+        name,
+        grade,
+        phone:        phone || null,
+        payType,
+        photoPayType: payType,
+        price,
+        photoPrice:   price,
+        photoPackage: true,
+        source:       'direct',
+        type:         'photo_direct',
+        createdAt:    firebase.firestore.FieldValue.serverTimestamp(),
+        createdBy:    session.email,
+        academicYear: ACADEMIC_YEAR,
+      });
+
+      // أضف للـ local list
+      allDirectStudents.unshift({ id: docRef.id, name, grade, phone, payType, price, photoPackage: true });
+      renderDirectGrid();
+      updateStats();
+
+      // reset form
+      document.getElementById('directName').value    = '';
+      document.getElementById('directGrade').value   = '';
+      document.getElementById('directPhone').value   = '';
+      document.getElementById('directPayType').value = '';
+      document.getElementById('directPriceDisplay').textContent = '— ج.م';
+
+      alertEl.className = 'alert alert-success';
+      alertEl.textContent = `تم تسجيل الضيف "${name}" بنجاح `;
+      alertEl.classList.remove('hidden');
+      setTimeout(() => alertEl.classList.add('hidden'), 3000);
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('باكدج تصوير (تسجيل مباشر)', `${name} — ${grade} — ${formatCurrency(price)}`, { type: 'photo', url: 'photo-package.html' });
+      }
+
+    } catch (e) {
+      showErr('حدث خطأ: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'حفظ وتسجيل الطالب';
+    }
+  }
+
+  // ==================== LOAD DIRECT STUDENTS ====================
+  async function loadDirectStudents() {
+    document.getElementById('directStudentGrid').innerHTML =
+      '<div style="padding:2rem;text-align:center"><div class="loading-spinner"></div></div>';
+    try {
+      const snap = await db.collection('partyAttendees')
+        .where('schoolId', '==', schoolId)
+        .where('source', '==', 'direct')
+        .get();
+      allDirectStudents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // فلترة التكرار بالاسم — خد أول سجل لكل اسم
+      const seen = new Set();
+      allDirectStudents = allDirectStudents.filter(s => {
+        const key = (s.name || '').trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      allDirectStudents.sort((a, b) => {
+        const ta = a.createdAt?.seconds || 0;
+        const tb = b.createdAt?.seconds || 0;
+        return tb - ta;
+      });
+      renderDirectGrid();
+      updateStats();
+    } catch (e) {
+      document.getElementById('directStudentGrid').innerHTML =
+        `<div class="empty-photo"><div class="ep-title">حدث خطأ: ${e.message}</div></div>`;
+    }
+  }
+
+  function renderDirectGrid() {
+    const grid = document.getElementById('directStudentGrid');
+    if (!allDirectStudents.length) {
+      grid.innerHTML = `<div class="empty-photo">
+        <div class="ep-title">لا يوجد طلاب مضافين مباشرة بعد</div>
+        <div class="ep-sub">أضف الطالب من الفورم أعلاه</div>
+      </div>`;
+      return;
+    }
+    grid.innerHTML = allDirectStudents.map(s => `
+      <div class="student-card has-photo" id="dsc-${s.id}">
+        <div class="sc-left">
+          <div class="sc-avatar" style="background:var(--primary);color:white;border-color:var(--primary)">${s.grade}</div>
+          <div>
+            <div class="sc-name">${s.name}</div>
+            <div class="sc-meta">
+              ${s.grade}
+              ${s.phone ? `&nbsp;·&nbsp;<span dir="ltr">${s.phone}</span>` : ''}
+              &nbsp;·&nbsp;${payLabel(s.payType)}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0">
+          <span class="sc-price">${s.price || 0} ج.م</span>
+          <span class="badge-photo">ضيف</span>
+          <button class="btn btn-sm"
+            style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;font-size:0.75rem"
+            onclick="deleteDirectStudent('${s.id}', '${s.name}')">🗑️ حذف</button>
+        </div>
+      </div>`).join('');
+  }
+
+  async function deleteDirectStudent(id, name) {
+    if (!confirm(`هل تريد حذف "${name}" من قائمة التصوير المباشر؟`)) return;
+    try {
+      await db.collection('partyAttendees').doc(id).delete();
+      allDirectStudents = allDirectStudents.filter(s => s.id !== id);
+      renderDirectGrid();
+      updateStats();
+    } catch (e) {
+      alert('حدث خطأ: ' + e.message);
+    }
+  }
+
+  // ==================== LOAD ====================
+  async function loadPartyStudents() {
+    document.getElementById('studentGrid').innerHTML =
+      '<div style="padding:2rem;text-align:center"><div class="loading-spinner"></div></div>';
+    try {
+      const snap = await db.collection('partyAttendees')
+        .where('schoolId', '==', schoolId)
+        .where('type', '==', 'student')
+        .get();
+
+      allPartyStudents = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (ALLOWED_GRADES.includes(d.grade)) {
+          allPartyStudents.push({ id: doc.id, ...d });
+        }
+      });
+
+      // الغير محجوزين أولاً، ثم أبجدياً
+      allPartyStudents.sort((a, b) => {
+        if (!!a.photoPackage !== !!b.photoPackage) return a.photoPackage ? 1 : -1;
+        return (a.name || '').localeCompare(b.name || '', 'ar');
+      });
+
+      filterStudents();
+      updateStats();
+    } catch (e) {
+      document.getElementById('studentGrid').innerHTML =
+        `<div class="empty-photo"><div class="ep-title">حدث خطأ: ${e.message}</div></div>`;
+    }
+  }
+
+  // ==================== STATS ====================
+  function updateStats() {
+    const partyWithPhoto  = allPartyStudents.filter(s => s.photoPackage);
+    const allWithPhoto    = [...partyWithPhoto, ...allDirectStudents];
+    const kg1    = allWithPhoto.filter(s => s.grade === 'KG1').length;
+    const kg2    = allWithPhoto.filter(s => s.grade === 'KG2').length;
+    const grade6 = allWithPhoto.filter(s => s.grade === 'Grade 6').length;
+    const prep3  = allWithPhoto.filter(s => s.grade === 'Prep 3').length;
+    document.getElementById('statTotal').textContent   = allWithPhoto.length;
+    document.getElementById('statKG1').textContent     = kg1;
+    document.getElementById('statKG2').textContent     = kg2;
+    // الإيراد: طلاب الحفلة بـ photoPrice، المباشرين بـ price
+    const revenue = allWithPhoto.reduce((sum, s) => {
+      // المباشرين عندهم source='direct'، الباقي من الحفلة
+      const price = s.source === 'direct'
+        ? (s.price || PHOTO_PRICES[s.grade] || 0)
+        : (s.photoPrice || PHOTO_PRICES[s.grade] || 0);
+      return sum + price;
+    }, 0);
+    document.getElementById('statRevenue').textContent = revenue.toLocaleString('ar-EG');
+    document.getElementById('statGrade6').textContent = grade6;
+    document.getElementById('statPrep3').textContent  = prep3;
+    document.getElementById('statGrade6Box').style.display = '';
+    document.getElementById('statPrep3Box').style.display  = '';
+    if (schoolId === 'bristol') {
+      // bristol already handled above
+    }
+  }
+
+  // ==================== RENDER GRID ====================
+  function renderStudentGrid(students) {
+    const grid = document.getElementById('studentGrid');
+    if (!students.length) {
+      const isEmpty = allPartyStudents.length === 0;
+      grid.innerHTML = `<div class="empty-photo">
+        <div class="ep-title">${isEmpty ? 'لا يوجد طلاب مسجلين في الحفلة' : 'لا توجد نتائج'}</div>
+        <div class="ep-sub">${isEmpty ? 'سجّل الطلاب أولاً من صفحة تسجيل الحفلة' : 'جرّب تعديل الفلتر'}</div>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = students.map(s => {
+      const price    = PHOTO_PRICES[s.grade] || 0;
+      const hasPhoto = !!s.photoPackage;
+
+      // فحص لو الطالب محجوز مسبقاً كـ direct (بالاسم)
+      const directBooking = !hasPhoto && allDirectStudents.find(
+        d => (d.name || '').trim().toLowerCase() === (s.name || '').trim().toLowerCase()
+      );
+
+      const isBooked = hasPhoto || !!directBooking;
+
+      return `
+        <div class="student-card ${isBooked ? 'has-photo' : ''}" id="sc-${s.id}">
+          <div class="sc-left">
+            <div class="sc-avatar">${s.grade}</div>
+            <div>
+              <div class="sc-name">${s.name}</div>
+              <div class="sc-meta">
+                ${s.grade}
+                ${s.phone ? `&nbsp;·&nbsp;<span dir="ltr">${s.phone}</span>` : ''}
+                ${hasPhoto && s.photoPayType ? `&nbsp;·&nbsp;${payLabel(s.photoPayType)}` : ''}
+                ${directBooking ? `&nbsp;·&nbsp;<span style="color:#2e7d32;font-weight:800">محجوز مباشر</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0">
+            <span class="sc-price">${price} ج.م</span>
+            ${hasPhoto
+              ? `<span class="badge-photo">محجوز</span>
+                 <button class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;font-size:0.75rem"
+                   onclick="cancelBooking('${s.id}', '${s.name}')">🗑️ إلغاء</button>`
+              : directBooking
+                ? `<span class="badge-photo" style="background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7">محجوز مباشر</span>
+                   <button class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;font-size:0.75rem"
+                     onclick="deleteDirectStudent('${directBooking.id}','${directBooking.name}')">🗑️ إلغاء</button>
+                   <button class="btn btn-sm btn-primary"
+                     style="background:var(--primary);border-color:var(--primary);white-space:nowrap;font-size:0.75rem"
+                     onclick="openConfirm('${s.id}')">تحويل لحفلة</button>`
+                : `<button class="btn btn-sm btn-primary"
+                   style="background:var(--primary);border-color:var(--primary);white-space:nowrap"
+                   onclick="openConfirm('${s.id}')"> حجز</button>`
+            }
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ==================== FILTER ====================
+  function filterStudents() {
+    const q     = document.getElementById('searchInput').value.trim().toLowerCase();
+    const grade = document.getElementById('gradeFilter').value;
+    const photo = document.getElementById('photoFilter').value;
+
+    renderStudentGrid(allPartyStudents.filter(s => {
+      if (q     && !s.name?.toLowerCase().includes(q)) return false;
+      if (grade && s.grade !== grade)                  return false;
+      if (photo === 'yes' && !s.photoPackage)          return false;
+      if (photo === 'no'  &&  s.photoPackage)          return false;
+      return true;
+    }));
+  }
+
+  // ==================== OPEN CONFIRM ====================
+  function openConfirm(studentId) {
+    const s = allPartyStudents.find(x => x.id === studentId);
+    if (!s) return;
+    currentStudent = s;
+
+    document.getElementById('modalStudentName').textContent  = s.name;
+    document.getElementById('modalStudentGrade').textContent = `الصف: ${s.grade}`;
+    document.getElementById('modalPrice').textContent        = (PHOTO_PRICES[s.grade] || 0) + ' ج.م';
+    document.getElementById('modalPayType').value = '';
+    document.getElementById('modalAlert').classList.add('hidden');
+    document.getElementById('stepConfirm').style.display = 'block';
+    document.getElementById('stepReceipt').style.display = 'none';
+    document.getElementById('confirmModal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('confirmModal').classList.remove('show');
+    currentStudent = null;
+  }
+  document.getElementById('confirmModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('confirmModal')) closeModal();
+  });
+
+  // ==================== CONFIRM ====================
+  async function confirmBooking() {
+    const payType = document.getElementById('modalPayType').value;
+    if (!payType) { showModalAlert('اختر طريقة الدفع أولاً'); return; }
+    if (!currentStudent) return;
+
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+
+    try {
+      const price = PHOTO_PRICES[currentStudent.grade] || 0;
+
+      await db.collection('partyAttendees').doc(currentStudent.id).update({
+        photoPackage:  true,
+        photoPrice:    price,
+        photoPayType:  payType,
+        photoBookedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        photoBookedBy: session.email,
+      });
+
+      // تحديث الـ local cache
+      const idx = allPartyStudents.findIndex(x => x.id === currentStudent.id);
+      if (idx !== -1) Object.assign(allPartyStudents[idx], { photoPackage: true, photoPrice: price, photoPayType: payType });
+
+      // لو كان الطالب محجوز مسبقاً كـ direct، احذفه تلقائياً عشان مايتكررش
+      const directDup = allDirectStudents.find(
+        d => (d.name || '').trim().toLowerCase() === (currentStudent.name || '').trim().toLowerCase()
+      );
+      if (directDup) {
+        try {
+          await db.collection('partyAttendees').doc(directDup.id).delete();
+          allDirectStudents = allDirectStudents.filter(d => d.id !== directDup.id);
+        } catch(e2) { /* مش مشكلة لو فشل الحذف */ }
+      }
+
+      updateStats();
+      filterStudents();
+      showReceipt(currentStudent, price, payType);
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('حجز باكدج تصوير', `${currentStudent.name || ''} — ${formatCurrency(price)}`, { type: 'photo', url: 'photo-package.html' });
+      }
+
+    } catch (e) {
+      showModalAlert('حدث خطأ: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'تأكيد الحجز';
+    }
+  }
+
+  // ==================== RECEIPT ====================
+  function showReceipt(student, price, payType) {
+    document.getElementById('receiptSchool').textContent = school?.name || 'المدرسة';
+    document.getElementById('receiptName').textContent   = student.name;
+    document.getElementById('receiptGrade').textContent  = `الصف: ${student.grade}`;
+    document.getElementById('receiptPrice').textContent  = price + ' ج.م';
+
+    // WhatsApp
+    const phone   = (student.phone || '').replace(/[^0-9]/g, '');
+    const waPhone = phone.startsWith('0') ? '2' + phone : phone;
+    const schoolName = school?.name || 'المدرسة';
+
+    const waMsg = [
+      `*تأكيد حجز باكدج التصوير*`,
+      `${schoolName}`,
+      `───────────────`,
+      `الاسم: ${student.name}`,
+      `الصف: ${student.grade}`,
+      `السعر: ${price} ج.م`,
+      `طريقة الدفع: ${payLabel(payType)}`,
+      `───────────────`,
+      `تم تسجيل الحجز بنجاح`,
+      `سيظهر باكدج التصوير تلقائياً على تذكرة الحفلة`,
+    ].join('\n');
+
+    document.getElementById('sendOptions').innerHTML = waPhone
+      ? `<a class="send-opt-btn" href="https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}"
+           target="_blank" rel="noopener" style="border-color:var(--secondary);background:var(--accent)">
+           <span class="opt-text">
+             <span class="opt-label">إرسال عبر واتساب</span>
+             <span class="opt-sub">على رقم ${student.phone || '-'} مع الرسالة جاهزة</span>
+           </span>
+         </a>`
+      : `<div style="font-size:0.82rem;color:var(--text-light);text-align:center;padding:0.75rem">لا يوجد رقم تليفون مسجل</div>`;
+
+    document.getElementById('stepConfirm').style.display = 'none';
+    document.getElementById('stepReceipt').style.display = 'block';
+  }
+
+  // ==================== CANCEL ====================
+  async function cancelBooking(studentId, name) {
+    if (!confirm(`هل تريد إلغاء حجز التصوير لـ "${name}"؟`)) return;
+    try {
+      await db.collection('partyAttendees').doc(studentId).update({
+        photoPackage:  firebase.firestore.FieldValue.delete(),
+        photoPrice:    firebase.firestore.FieldValue.delete(),
+        photoPayType:  firebase.firestore.FieldValue.delete(),
+        photoBookedAt: firebase.firestore.FieldValue.delete(),
+        photoBookedBy: firebase.firestore.FieldValue.delete(),
+      });
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('إلغاء باكدج تصوير', name || studentId, { type: 'photo_cancel', url: 'photo-package.html' });
+      }
+      const idx = allPartyStudents.findIndex(x => x.id === studentId);
+      if (idx !== -1) {
+        delete allPartyStudents[idx].photoPackage;
+        delete allPartyStudents[idx].photoPrice;
+        delete allPartyStudents[idx].photoPayType;
+      }
+      updateStats();
+      filterStudents();
+    } catch (e) {
+      alert('حدث خطأ: ' + e.message);
+    }
+  }
+
+  // ==================== LIST TABLE ====================
+  function renderListTable() {
+    const tbody      = document.getElementById('listTableBody');
+    const q          = (document.getElementById('listSearchInput')?.value || '').trim().toLowerCase();
+    const partyPhoto = allPartyStudents.filter(s => s.photoPackage);
+    // دمج طلاب الحفلة + الطلاب المباشرين
+    let withPhoto  = [
+      ...partyPhoto.map(s => ({ ...s, _src: 'حفلة' })),
+      ...allDirectStudents.map(s => ({ ...s, photoPayType: s.payType, photoPrice: s.price, _src: 'مباشر' }))
+    ];
+    if (q) withPhoto = withPhoto.filter(s => (s.name || '').toLowerCase().includes(q));
+
+    if (!withPhoto.length) {
+      tbody.innerHTML = `<tr><td colspan="8">
+        <div class="empty-photo">
+        <div class="ep-title">لا توجد حجوزات بعد</div></div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = withPhoto.map((s, i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td><strong>${s.name}</strong></td>
+        <td><span class="badge badge-primary">${s.grade}</span></td>
+        <td dir="ltr" style="text-align:right">${s.phone || '-'}</td>
+        <td style="font-weight:800;color:var(--primary)">${
+          s._src === 'مباشر'
+            ? (s.photoPrice || s.price || PHOTO_PRICES[s.grade] || 0)
+            : (s.photoPrice || PHOTO_PRICES[s.grade] || 0)
+        } ج.م</td>
+        <td>${payLabel(s.photoPayType)}</td>
+        <td><span class="badge" style="background:${s._src==='مباشر'?'#e8f5e9':'#e3f2fd'};color:${s._src==='مباشر'?'#2e7d32':'#1565c0'};border:none;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700">${s._src}</span></td>
+        <td>
+          ${s._src === 'مباشر'
+            ? `<button class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;font-size:0.75rem"
+                onclick="deleteDirectStudent('${s.id}','${s.name}');renderListTable()">🗑️ حذف</button>`
+            : `<button class="btn btn-sm" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;font-size:0.75rem"
+                onclick="cancelBooking('${s.id}', '${s.name}')">🗑️ إلغاء</button>`
+          }
+        </td>
+      </tr>`).join('');
+  }
+
+  // ==================== EXPORT ====================
+  async function exportExcel() {
+    const partyPhoto = allPartyStudents.filter(s => s.photoPackage);
+    const withPhoto  = [
+      ...partyPhoto.map(s => ({ ...s, photoPayType: s.photoPayType, photoPrice: s.photoPrice || PHOTO_PRICES[s.grade] || 0, _src: 'حفلة' })),
+      ...allDirectStudents.map(s => ({ ...s, photoPayType: s.payType, photoPrice: s.price, _src: 'مباشر' }))
+    ];
+    if (!withPhoto.length) return alert('لا توجد حجوزات للتصدير');
+
+    const rawPri = (school?.primaryColor   || '#1E2D5A').replace('#','');
+    const rawSec = (school?.secondaryColor || '#4A6FA5').replace('#','');
+    const rawAcc = (school?.accentColor    || '#E8ECF5').replace('#','');
+    const PRI = 'FF' + rawPri;
+    const SEC = 'FF' + rawSec;
+    const ACC = 'FF' + rawAcc;
+    const WHT = 'FFFFFFFF';
+    const BLK = 'FF1A1A2E';
+    const COLS = 6;
+
+    const wb = new ExcelJS.Workbook();
+    wb.views = [{ rightToLeft: true }];
+    const ws = wb.addWorksheet('حجوزات التصوير');
+    ws.views = [{ state:'frozen', rightToLeft:true, xSplit:0, ySplit:3, activeCell:'A4' }];
+
+    ws.columns = [
+      { key:'idx',   width: 6  },
+      { key:'name',  width: 30 },
+      { key:'grade', width: 12 },
+      { key:'phone', width: 20 },
+      { key:'price', width: 14 },
+      { key:'pay',   width: 18 },
+    ];
+
+    // ── دوال مساعدة ──
+    function solidFill(argb) { return { type:'pattern', pattern:'solid', fgColor:{ argb } }; }
+    function border(style='thin', argb='FF999999') {
+      const s = { style, color:{ argb } };
+      return { top:s, bottom:s, left:s, right:s };
+    }
+    function applyRow(row, bgArgb, fontArgb, bold, sz, bStyle='thin', bColor='FF999999') {
+      row.eachCell({ includeEmpty:true }, cell => {
+        cell.fill      = solidFill(bgArgb);
+        cell.font      = { name:'Arial', bold, size:sz, color:{ argb: fontArgb } };
+        cell.alignment = { horizontal:'center', vertical:'middle', readingOrder:2 };
+        cell.border    = border(bStyle, bColor);
+      });
+    }
+
+    // ── صف 1: عنوان ──
+    const titleRow = ws.addRow(['باكدج التصوير — ' + (school?.name || 'المدرسة'), ...Array(COLS-1).fill('')]);
+    ws.mergeCells(`A1:F1`);
+    applyRow(titleRow, PRI, WHT, true, 14, 'medium', 'FF444444');
+    titleRow.height = 30;
+
+    // ── صف 2: معلومات ──
+    const total = withPhoto.reduce((sum, s) => {
+      const price = s._src === 'مباشر'
+        ? (s.photoPrice || s.price || PHOTO_PRICES[s.grade] || 0)
+        : (s.photoPrice || PHOTO_PRICES[s.grade] || 0);
+      return sum + price;
+    }, 0);
+    const infoRow = ws.addRow([
+      `إجمالي الحجوزات: ${withPhoto.length}   |   تاريخ التصدير: ${new Date().toLocaleDateString('ar-EG')}`,
+      ...Array(COLS-1).fill('')
+    ]);
+    ws.mergeCells(`A2:F2`);
+    applyRow(infoRow, SEC, WHT, false, 10, 'medium', 'FF444444');
+    infoRow.height = 20;
+
+    // ── صف 3: هيدر الأعمدة ──
+    const hdrRow = ws.addRow(['#','الاسم','الصف','التليفون','المبلغ','طريقة الدفع']);
+    applyRow(hdrRow, SEC, WHT, true, 11, 'medium', 'FF333333');
+    hdrRow.height = 24;
+
+    // ── بيانات ──
+    withPhoto.forEach((s, i) => {
+      const price = s._src === 'مباشر'
+        ? (s.photoPrice || s.price || PHOTO_PRICES[s.grade] || 0)
+        : (s.photoPrice || PHOTO_PRICES[s.grade] || 0);
+      const row = ws.addRow([
+        i+1,
+        s.name,
+        s.grade,
+        s.phone || '-',
+        price,
+        payLabel(s.photoPayType),
+      ]);
+      const isAlt = i % 2 === 1;
+      applyRow(row, isAlt ? ACC : WHT, BLK, false, 10);
+      row.getCell(5).font   = { name:'Arial', bold:true, size:10, color:{ argb:'FF'+rawPri } };
+      row.getCell(5).numFmt = '#,##0';
+      row.height = 20;
+    });
+
+    // ── صف الإجمالي ──
+    const totRow = ws.addRow(['الإجمالي', ...Array(COLS-3).fill(''), total, '']);
+    ws.mergeCells(`A${totRow.number}:D${totRow.number}`);
+    applyRow(totRow, PRI, WHT, true, 12, 'medium', 'FF222222');
+    totRow.getCell(5).fill   = solidFill(SEC);
+    totRow.getCell(5).font   = { name:'Arial', bold:true, size:13, color:{ argb:WHT } };
+    totRow.getCell(5).numFmt = '#,##0';
+    totRow.getCell(5).border = border('medium','FF222222');
+    totRow.getCell(5).alignment = { horizontal:'center', vertical:'middle' };
+    totRow.height = 26;
+
+    const buf  = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `حجوزات-التصوير-${school?.name||''}.xlsx`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  function exportPDF() {
+    const partyPhoto = allPartyStudents.filter(s => s.photoPackage);
+    const withPhoto  = [
+      ...partyPhoto.map(s => ({ ...s, photoPayType: s.photoPayType, photoPrice: s.photoPrice || PHOTO_PRICES[s.grade] || 0 })),
+      ...allDirectStudents.map(s => ({ ...s, photoPayType: s.payType, photoPrice: s.price }))
+    ];
+    if (!withPhoto.length) return alert('لا توجد حجوزات للطباعة');
+    const total = withPhoto.reduce((sum, s) => {
+      const price = s._src === 'مباشر'
+        ? (s.photoPrice || s.price || PHOTO_PRICES[s.grade] || 0)
+        : (s.photoPrice || PHOTO_PRICES[s.grade] || 0);
+      return sum + price;
+    }, 0);
+    const pw    = window.open('', '_blank', 'width=900,height=700');
+    pw.document.write(`<html><head><meta charset="UTF-8">
+      <style>
+        body { font-family:Cairo,sans-serif; direction:rtl; margin:1.5rem; color:#1a1a2e; }
+        h2   { text-align:center; color:var(--primary); margin-bottom:0.25rem; }
+        .sub { text-align:center; color:#888; font-size:0.85rem; margin-bottom:1.5rem; }
+        table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+        th { background:var(--primary); color:white; padding:0.5rem 0.75rem; text-align:right; }
+        td { padding:0.45rem 0.75rem; border-bottom:1px solid #e0e4f0; }
+        tr:nth-child(even) td { background:var(--accent); }
+        .total-row td { font-weight:900; background:var(--secondary); }
+        @media print { button { display:none; } }
+      </style></head><body>
+      <h2> حجوزات باكدج التصوير — ${school?.name||''}</h2>
+      <div class="sub">إجمالي: ${withPhoto.length} حجز | الإيراد: ${total.toLocaleString('ar-EG')} ج.م</div>
+      <table>
+        <thead><tr><th>#</th><th>الاسم</th><th>الصف</th><th>التليفون</th><th>المبلغ</th><th>طريقة الدفع</th></tr></thead>
+        <tbody>
+          ${withPhoto.map((s,i) => {
+            const price = s._src === 'مباشر'
+              ? (s.photoPrice || s.price || PHOTO_PRICES[s.grade] || 0)
+              : (s.photoPrice || PHOTO_PRICES[s.grade] || 0);
+            return `<tr>
+            <td>${i+1}</td><td>${s.name}</td><td>${s.grade}</td>
+            <td dir="ltr" style="text-align:right">${s.phone||'-'}</td>
+            <td>${price.toLocaleString('ar-EG')} ج.م</td>
+            <td>${payLabel(s.photoPayType)}</td>
+          </tr>`;
+          }).join('')}
+          <tr class="total-row"><td colspan="4">الإجمالي</td><td>${total.toLocaleString('ar-EG')} ج.م</td><td></td></tr>
+        </tbody>
+      </table></body></html>`);
+    pw.document.close();
+    setTimeout(() => pw.print(), 600);
+  }
+
+  // ==================== HELPERS ====================
+  function payLabel(t) {
+    return ({cash:'نقدي', bank_transfer:'تحويل بنكي', instapay:'إنستاباي', check:'شيك'})[t] || (t || '-');
+  }
+  function showModalAlert(msg) {
+    const el = document.getElementById('modalAlert');
+    el.className = 'alert alert-error';
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 3500);
+  }
+
+  // INIT — نحمّل الـ direct students الأول عشان renderStudentGrid يعرف مين محجوز مباشر
+  loadDirectStudents().then(() => loadPartyStudents());
+</script>
+</body>
+</html>

@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>بند المصروفات - نظام المحاسبة</title>
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    /*  Custodian Cards  */
+    .custodian-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .custodian-card {
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .custodian-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.08);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .custodian-card.prev  { background: linear-gradient(135deg, #1565c0, #0d47a1); }
+    .custodian-card.new   { background: linear-gradient(135deg, #2e7d32, #1b5e20); }
+    .custodian-card.gross { background: linear-gradient(135deg, #6a1b9a, #4a148c); }
+    .custodian-card.total { background: linear-gradient(135deg, var(--primary), var(--primary-dark, #0d2247)); }
+    .custodian-card .cust-label { font-size: 0.8rem; opacity: 0.8; font-weight: 600; }
+    .custodian-card .cust-value { font-size: 1.8rem; font-weight: 900; line-height: 1; }
+    .custodian-card .cust-sub   { font-size: 0.75rem; opacity: 0.7; }
+    .custodian-card .cust-icon  { font-size: 2rem; position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); opacity: 0.25; }
+    .cust-edit-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: rgba(255,255,255,0.18);
+      border: none;
+      border-radius: 4px;
+      color: white;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 2;
+    }
+    .custodian-card:hover .cust-edit-btn { opacity: 1; }
+
+    /*  Period Tabs  */
+    .report-period-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .period-tab {
+      padding: 0.45rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-mid);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .period-tab.active, .period-tab:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /*  Filter Section  */
+    .filter-section {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    /*  Summary Box  */
+    .summary-box {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark, #0d2247));
+      color: white;
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .summary-box .big-num { font-size: 2rem; font-weight: 900; }
+    .summary-box .sub     { font-size: 0.8rem; opacity: 0.75; margin-top: 0.2rem; }
+    .summary-meta { display: flex; gap: 2rem; flex-wrap: wrap; }
+    .summary-meta-item .lbl { font-size: 0.75rem; opacity: 0.7; }
+    .summary-meta-item .val { font-size: 1.1rem; font-weight: 800; }
+
+    /*  Export Buttons  */
+    .export-btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    /*  Table Styling - Header فقط ملون */
+    .data-table {
+      background: #ffffff;
+      border-collapse: collapse;
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .data-table thead th {
+      background: var(--primary);
+      color: white;
+      padding: 1rem 0.75rem;
+      font-weight: 800;
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .data-table tbody td {
+      padding: 0.85rem 0.75rem;
+      border-bottom: 1px solid #e5e7eb;
+      color: var(--text-dark);
+      font-size: 0.9rem;
+      background: #ffffff;
+    }
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .data-table tbody tr:hover {
+      background: #f9fafb;
+    }
+    .data-table tfoot tr {
+      background: #f3f4f6;
+      border-top: 2px solid var(--primary);
+    }
+    .data-table tfoot td {
+      padding: 1rem 0.75rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /*  Breakdown bars  */
+    .breakdown-bar { margin-bottom: 0.6rem; }
+    .breakdown-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .breakdown-bar-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .breakdown-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 4px;
+      transition: width 0.8s ease;
+    }
+
+    /*  Table footer total  */
+    .table-footer-total {
+      background: #f3f4f6;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /*  Modal  */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-box {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: fadeInUp 0.25s ease;
+    }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--card-bg);
+      z-index: 1;
+    }
+    .modal-title { font-size: 1rem; font-weight: 800; color: var(--text-dark); }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--text-light);
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      transition: var(--transition);
+    }
+    .modal-close:hover { background: var(--border); color: var(--text-dark); }
+    .modal-body { padding: 1.5rem; }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+
+    /*  Custodian Input  */
+    .custodian-input-group {
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--primary-light, #c5d8f5);
+      margin-bottom: 1.25rem;
+    }
+    .custodian-input-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.75rem;
+    }
+
+    /*  Responsive  */
+    @media (max-width: 1100px) {
+      .custodian-summary { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .custodian-summary { grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+      .summary-meta { gap: 0.75rem; flex-wrap: wrap; }
+      .custodian-card { padding: 0.75rem; }
+      .cust-value { font-size: 1.05rem; word-break: break-word; }
+      .cust-label { font-size: 0.72rem; }
+    }
+    @media (max-width: 480px) {
+      .custodian-summary { grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    }
+
+    /*  Badge colors per category  */
+    .badge-expense { background: #fce4ec; color: #c2185b; }
+
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+
+    <div class="page-content">
+
+      <!-- Custodian Summary Cards -->
+      <div class="custodian-summary animate-in" id="custodianSummary">
+        <div class="custodian-card prev">
+          <div class="cust-icon"></div>
+          <div class="cust-label">العهدة السابقة</div>
+          <div class="cust-value" id="custPrev">—</div>
+          <div class="cust-sub">رصيد الخزنة وقت آخر عهدة</div>
+        </div>
+        <div class="custodian-card new">
+          <div class="cust-icon"></div>
+          <div class="cust-label">العهدة الجديدة</div>
+          <div class="cust-value" id="custNew">—</div>
+          <div class="cust-sub">آخر مبلغ مستلم جديداً</div>
+        </div>
+        <div class="custodian-card gross">
+          <div class="cust-icon">🏦</div>
+          <div class="cust-label">إجمالي العهدة</div>
+          <div class="cust-value" id="custGross">—</div>
+          <div class="cust-sub">السابقة + الجديدة</div>
+        </div>
+        <div class="custodian-card total">
+          <div class="cust-icon">🗄️</div>
+          <div class="cust-label">رصيد الخزنة</div>
+          <div class="cust-value" id="custTotal">—</div>
+          <div class="cust-sub" id="custTotalSub">بيتخصم منه كل مصروف تلقائياً</div>
+        </div>
+      </div>
+
+      <!-- Actions Bar -->
+      <div class="d-flex align-center gap-1 mb-2 animate-in" style="flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openAddModal()">
+           تسجيل مصروف جديد
+        </button>
+        <button class="btn btn-secondary" onclick="openCustodianModal()">
+           تعديل عهدة</button>
+        <div style="flex:1"></div>
+        <div class="export-btn-group">
+          <button class="btn btn-outline btn-sm" onclick="exportExcel()"> Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="exportPDF()"> PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="exportDailyExpensesSheet()" style="background:var(--accent);color:var(--primary);border-color:var(--primary);font-weight:800"> شيت المصروفات اليومي</button>
+          <button class="btn btn-outline btn-sm" onclick="openRefundsSheetModal()" style="font-weight:800"> شيت الاستردادات</button>
+        </div>
+      </div>
+
+      <!-- Period Tabs + Filters -->
+      <div class="report-period-tabs animate-in">
+        <button class="period-tab active" onclick="setPeriod('daily', this)"> يومي</button>
+        <button class="period-tab" onclick="setPeriod('weekly', this)"> أسبوعي</button>
+        <button class="period-tab" onclick="setPeriod('monthly', this)"> شهري</button>
+        <button class="period-tab" onclick="setPeriod('custom', this)"> مخصص</button>
+      </div>
+
+      <div class="filter-section animate-in">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;align-items:end">
+
+          <!-- Date filters -->
+          <div id="dailyFilter">
+            <label class="form-label">التاريخ</label>
+            <input type="date" class="form-input" id="filterDate" onchange="loadReport()" />
+          </div>
+          <div id="weeklyFilter" style="display:none">
+            <label class="form-label">أسبوع من</label>
+            <input type="date" class="form-input" id="filterWeekStart" onchange="loadReport()" />
+          </div>
+          <div id="monthlyFilter" style="display:none">
+            <label class="form-label">الشهر</label>
+            <input type="month" class="form-input" id="filterMonth" onchange="loadReport()" />
+          </div>
+          <div id="customFilter" style="display:none;grid-column:span 2;display:none;gap:0.5rem;grid-template-columns:1fr 1fr">
+            <div>
+              <label class="form-label">من</label>
+              <input type="date" class="form-input" id="filterFrom" onchange="loadReport()" />
+            </div>
+            <div>
+              <label class="form-label">إلى</label>
+              <input type="date" class="form-input" id="filterTo" onchange="loadReport()" />
+            </div>
+          </div>
+
+          <!-- Category filter -->
+          <div>
+            <label class="form-label">المقابل / الفئة</label>
+            <select class="form-select" id="filterCategory" onchange="loadReport()">
+              <option value="">كل الفئات</option>
+            </select>
+          </div>
+
+          <!-- Recipient filter -->
+          <div>
+            <label class="form-label">اسم المستلم</label>
+            <input type="text" class="form-input" id="filterRecipient" placeholder="ابحث بالاسم..." oninput="debouncedLoadReport()" />
+          </div>
+
+          <div style="align-self:end">
+            <button class="btn btn-primary w-full" onclick="loadReport()"> بحث</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Box -->
+      <div class="summary-box animate-in">
+        <div>
+          <div style="font-size:0.8rem;opacity:0.75">إجمالي المصروفات</div>
+          <div class="big-num" id="reportTotal">0 ج.م</div>
+          <div class="sub" id="reportPeriodLabel">—</div>
+        </div>
+        <div class="summary-meta">
+          <div class="summary-meta-item">
+            <div class="lbl">عدد العمليات</div>
+            <div class="val" id="reportCount">0</div>
+          </div>
+          <div class="summary-meta-item">
+            <div class="lbl">أعلى مصروف</div>
+            <div class="val" id="reportMax">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-column: Table + Breakdown -->
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem" class="animate-in" id="mainGrid">
+
+        <!-- Transactions Table -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"> سجل المصروفات</span>
+            <span class="badge badge-primary" id="tableCount">0 سجل</span>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="expensesTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>التاريخ</th>
+                  <th>اسم المستلم</th>
+                  <th>المقابل</th>
+                  <th>المبلغ</th>
+                  <th>ملاحظات</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody">
+                <tr><td colspan="7"><div class="loading-spinner"></div></td></tr>
+              </tbody>
+              <tfoot id="expensesTableFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Breakdown by category -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"> توزيع المصروفات</span>
+          </div>
+          <div class="card-body" id="breakdownArea">
+            <div class="loading-spinner"></div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ==============================
+     ADD EXPENSE MODAL
+     ============================== -->
+<div class="modal-overlay hidden" id="addModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title"> تسجيل مصروف جديد</span>
+      <button class="modal-close" onclick="closeAddModal()"></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert hidden" id="addAlert"></div>
+
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">اسم المستلم <span class="required">*</span></label>
+          <input type="text" class="form-input form-input-ar" id="recipientName" placeholder="الاسم كاملاً" list="expRecipientSuggestions" oninput="onRecipientNameInput()" autocomplete="off" />
+          <datalist id="expRecipientSuggestions"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">التاريخ <span class="required">*</span></label>
+          <input type="date" class="form-input" id="expenseDate" />
+        </div>
+      </div>
+
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">المبلغ (جنيه) <span class="required">*</span></label>
+          <input type="number" class="form-input" id="expenseAmount" placeholder="0.00" min="0" step="0.01" oninput="updateRefundRemaining()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">المقابل <span class="required">*</span></label>
+          <select class="form-select" id="expenseCategory" onchange="onExpCategoryChange()">
+            <option value="">— اختر الفئة —</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- حقل البيان — يظهر فقط عند أخري / استرداد / سلفه -->
+      <div class="form-group" id="customLabelGroup" style="display:none">
+        <label class="form-label">البيان <span class="required">*</span></label>
+        <input type="text" class="form-input form-input-ar" id="expenseCustomLabel" placeholder="اكتب البيان هنا..." />
+      </div>
+
+      <!-- لوحة التحقق من الطالب — تظهر فقط عند اختيار "استرداد" -->
+      <div class="form-group" id="refundStudentPanel" style="display:none">
+        <label class="form-label">ربط الاسترداد بدفعة الطالب <span class="required">*</span></label>
+        <div id="refundStatusMsg" style="font-size:0.85rem;color:var(--text-light);margin-bottom:6px">اكتب اسم الطالب كما هو مسجل بالضبط في التحصيل اليومي...</div>
+        <div id="refundTxnList" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto"></div>
+        <div id="refundRemainingBox" style="display:none;margin-top:8px;padding:10px;border-radius:8px;font-weight:800"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ملاحظات</label>
+        <textarea class="form-textarea" id="expenseNotes" placeholder="أي تفاصيل إضافية..." rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddModal()">إلغاء</button>
+      <button class="btn btn-primary" id="saveExpenseBtn" onclick="saveExpense()">
+        <span id="saveBtnText"> حفظ المصروف</span>
+        <span id="saveBtnLoader" class="hidden">⏳</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- REFUNDS SHEET MODAL — شيت الاستردادات -->
+<div class="modal-overlay hidden" id="refundsSheetModal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <span class="modal-title"> شيت الاستردادات التفصيلي</span>
+      <button class="modal-close" onclick="closeRefundsSheetModal()"></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:1rem"><span>ℹ</span><span>كل الاستردادات بكل البنود: اسم الطالب، البند، المبلغ، الدفعة الأصلية، وملخص وتاب للمراجعة.</span></div>
+      <div class="form-group"><label class="form-label">من</label><input type="date" class="form-input" id="refSheetFrom" /></div>
+      <div class="form-group"><label class="form-label">إلى</label><input type="date" class="form-input" id="refSheetTo" /></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeRefundsSheetModal()">إلغاء</button>
+      <button class="btn btn-primary" id="refSheetBtn" onclick="runRefundsSheet()"> تصدير الشيت</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==============================
+     CUSTODIAN MODAL — تعديل عهدة (إضافة عهدة فقط)
+     ============================== -->
+<div class="modal-overlay hidden" id="custodianModal">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header">
+      <span class="modal-title"> تعديل عهدة</span>
+      <button class="modal-close" onclick="closeCustodianModal()"></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:1rem">
+        <span>ℹ</span>
+        <span>رصيد الخزنة الحالي هيتحول للعهدة السابقة، والمبلغ اللي هتضيفه هيبقى العهدة الجديدة وهيتضاف على رصيد الخزنة.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">رصيد الخزنة الحالي</label>
+        <div id="addCustodyCurrent" style="font-weight:800;font-size:1.1rem;color:var(--primary)">—</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">إضافة عهدة (جنيه)</label>
+        <input type="number" class="form-input" id="addCustodyInput" placeholder="0.00" min="0" step="0.01" oninput="previewAddCustody()" />
+      </div>
+      <div id="addCustodyPreview" style="font-size:0.85rem;line-height:1.9;padding:0.6rem 0.8rem;border:1px dashed var(--border);border-radius:8px;display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCustodianModal()">إلغاء</button>
+      <button class="btn btn-primary" id="addCustodyBtn" onclick="saveAddCustody()"> إضافة العهدة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="mock-firebase.js?v=2"></script>
+<!-- SheetJS for Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- ExcelJS for styled Excel -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="firebase-config.js?v=3.9"></script>
+<script src="layout.js?v=2.8"></script>
+<script src="sheets.js?v=1.1"></script>
+<script>
+  function openRefundsSheetModal() {
+    const f = document.getElementById('refSheetFrom'), t = document.getElementById('refSheetTo');
+    if (!f.value) f.value = ACADEMIC_YEAR_START;
+    if (!t.value) t.value = localDateStr(new Date());
+    document.getElementById('refundsSheetModal').classList.remove('hidden');
+  }
+  function closeRefundsSheetModal() { document.getElementById('refundsSheetModal').classList.add('hidden'); }
+  async function runRefundsSheet() {
+    const btn = document.getElementById('refSheetBtn'), orig = btn.textContent;
+    const from = document.getElementById('refSheetFrom').value, to = document.getElementById('refSheetTo').value;
+    if (!from || !to || from > to) { alert('اختار فترة صحيحة'); return; }
+    btn.disabled = true; btn.textContent = 'جاري التجهيز...';
+    try { const r = await exportRefundsReport({ schoolId: SESSION.get().schoolId, from, to }); if (r) closeRefundsSheetModal(); }
+    catch (e) { console.error(e); alert('حصل خطأ في تجهيز الشيت: ' + (e.message || e)); }
+    finally { btn.disabled = false; btn.textContent = orig; }
+  }
+
+
+  renderLayout('expenses', 'بند المصروفات');
+
+  const session = SESSION.get();
+  const schoolId = session.schoolId;
+
+  //  Expense categories 
+  const EXPENSE_CATEGORIES = [
+    { value: 'electricity',   label: 'كهرباء',              icon: '' },
+    { value: 'water',         label: 'ماء',                  icon: '' },
+    { value: 'transport',     label: 'بدل انتقال',           icon: '' },
+    { value: 'buffet',        label: 'بوفيه وضيافة',         icon: '' },
+    { value: 'events',        label: 'حفلات',                icon: '' },
+    { value: 'mobile_charge', label: 'شحن موبايل',           icon: '' },
+    { value: 'net_charge',    label: 'شحن نت',               icon: '' },
+    { value: 'landline',      label: 'شحن خط أرضي',          icon: '' },
+    { value: 'stationery',    label: 'مكتبات',               icon: '' },
+    { value: 'gifts',         label: 'هدايا',                icon: '' },
+    { value: 'taxes',         label: 'ضرائب',                icon: '' },
+    { value: 'insurance',     label: 'تأمينات',              icon: '' },
+    { value: 'martyrs',       label: 'مدفوعات الشهداء',      icon: '' },
+    { value: 'other_custom',  label: 'أخري',                 icon: '', customLabel: true },
+    { value: 'refund',        label: 'استرداد',              icon: '', customLabel: true },
+    { value: 'advance',       label: 'سلفه',                 icon: '', customLabel: true },
+  ];
+
+  let currentPeriod = 'daily';
+  window.currentData   = [];
+  window.prevCustodian = 0;
+  window.newCustodian  = 0;
+  window.vaultBalance  = 0;
+  window.allExpensesTotal = 0;
+  const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  // القيم الابتدائية لنظام العهدة الجديد (بتتسجل مرة واحدة بس أول ما الصفحة تتفتح)
+  // لو الصفحة بتخدم أكتر من مدرسة حط هنا الـ schoolId الصحيح عشان القيم دي تتطبق على مدرسة واحدة بس
+  // الأرقام دي تخص مدرسة bristol فقط — أي مدرسة تانية بتحتفظ بأرقامها الحالية ومش بتتأثر
+  const CUSTODY_SEED = { schoolId: 'bristol', prevAmount: 0, newAmount: 150000, vaultBalance: 8512 };
+  // تصفير/ضبط عهدة مدرسة معينة مرة واحدة (بتتطبق أول ما حد من المدرسة دي يفتح الصفحة، وبعدها مش بتتكرر)
+  // كاردييف فقط — باقي المدارس مش بتتأثر
+  const CUSTODY_RESEED = {
+    cardiff: { id: 'cardiff-reseed-1', prevAmount: 0, newAmount: 370000, vaultBalance: 29590 }
+  };
+  // تصفير العهدة السابقة فقط (مرة واحدة) — بريستول فقط، من غير ما يلمس العهدة الجديدة أو رصيد الخزنة
+  const CUSTODY_PREV_ZERO = { bristol: 'bristol-prev-zero-1' };
+
+  //  Populate selects 
+  function populateCategories() {
+    ['filterCategory', 'expenseCategory'].forEach(id => {
+      const sel = document.getElementById(id);
+      const isFilter = id === 'filterCategory';
+      if (isFilter) sel.innerHTML = '<option value="">كل الفئات</option>';
+      else         sel.innerHTML = '<option value="">— اختر الفئة —</option>';
+      EXPENSE_CATEGORIES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.value;
+        opt.textContent = `${c.icon} ${c.label}`;
+        sel.appendChild(opt);
+      });
+    });
+  }
+  populateCategories();
+
+  // إظهار / إخفاء حقل البيان
+  function onExpCategoryChange(selectId, groupId) {
+    selectId = selectId || 'expenseCategory';
+    groupId  = groupId  || 'customLabelGroup';
+    const val = document.getElementById(selectId).value;
+    const cat = EXPENSE_CATEGORIES.find(c => c.value === val);
+    const grp = document.getElementById(groupId);
+    if (cat?.customLabel) {
+      grp.style.display = 'block';
+      grp.querySelector('input')?.focus();
+    } else {
+      grp.style.display = 'none';
+      if (grp.querySelector('input')) grp.querySelector('input').value = '';
+    }
+
+    // لوحة ربط الاسترداد بدفعة الطالب — تظهر فقط عند "استرداد"
+    const refundPanel = document.getElementById('refundStudentPanel');
+    if (val === 'refund') {
+      refundPanel.style.display = 'block';
+      loadStudentNamesForExpenses();
+      onRecipientNameInput(); // شغّل المطابقة على أي اسم مكتوب بالفعل
+    } else {
+      refundPanel.style.display = 'none';
+      resetRefundState();
+    }
+  }
+
+  //  ربط الاسترداد باسم الطالب
+  window.studentNamesSet   = null; // Set بأسماء الطلاب من التحصيل
+  window.studentNamesList  = [];   // قائمة مرتبة للاقتراحات
+  window.refundTxnOptions  = [];
+  window.selectedRefundTxn = null;
+  window._studentNamesLoading = null;
+
+  function resetRefundState() {
+    window.refundTxnOptions  = [];
+    window.selectedRefundTxn = null;
+    const list = document.getElementById('refundTxnList');
+    if (list) list.innerHTML = '';
+    const box = document.getElementById('refundRemainingBox');
+    if (box) box.style.display = 'none';
+    const msg = document.getElementById('refundStatusMsg');
+    if (msg) {
+      msg.style.color = 'var(--text-light)';
+      msg.textContent = 'اكتب اسم الطالب (عربي) واختر من الاقتراحات أو اكتب جزء من الاسم...';
+    }
+  }
+
+  function normalizeStudentName(name) {
+    return (name || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .replace(/أ|إ|آ/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .toLowerCase();
+  }
+
+  /** رجّع الاسم/الأسماء المطابقة من سجلات التحصيل (تطابق تام أو بعد توحيد الحروف) */
+  function resolveRefundStudentNames(typed) {
+    const raw = (typed || '').trim();
+    if (!raw || !window.studentNamesSet) return [];
+    if (window.studentNamesSet.has(raw)) return [raw];
+    const nq = normalizeStudentName(raw);
+    if (!nq) return [];
+    const exactNorm = [];
+    const partial = [];
+    for (const n of window.studentNamesSet) {
+      const nn = normalizeStudentName(n);
+      if (nn === nq) exactNorm.push(n);
+      else if (nn.includes(nq) || nq.includes(nn)) partial.push(n);
+    }
+    if (exactNorm.length) return exactNorm;
+    // لو فيه تطابق جزئي واحد واضح نقبله؛ لو أكتر نرجّعهم عشان المستخدم يميّز
+    return partial;
+  }
+
+  // تحميل كل أسماء التحصيل للمدرسة (مش بس السنة الحالية) — كاش مستقل عن صفحة التحصيل
+  async function loadStudentNamesForExpenses(forceRefresh) {
+    if (window.studentNamesSet && !forceRefresh) return;
+    if (window._studentNamesLoading) return window._studentNamesLoading;
+
+    window._studentNamesLoading = (async () => {
+      const CACHE_KEY = `expense_refund_names_v2_${schoolId}`;
+      const NAMES_TTL = 15 * 60 * 1000;
+      try {
+        if (!forceRefresh) {
+          const raw = sessionStorage.getItem(CACHE_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            if (Date.now() - obj.ts < NAMES_TTL && Array.isArray(obj.names) && obj.names.length > 0) {
+              window.studentNamesList = obj.names;
+              window.studentNamesSet = new Set(obj.names);
+              document.getElementById('expRecipientSuggestions').innerHTML =
+                obj.names.map(n => `<option value="${String(n).replace(/"/g, '&quot;')}">`).join('');
+              return;
+            }
+          }
+        }
+
+        const snap = await db.collection('transactions')
+          .where('schoolId', '==', schoolId)
+          .get();
+        const names = new Set();
+        snap.forEach(doc => {
+          const n = (doc.data().studentName || '').trim();
+          if (n) names.add(n);
+        });
+        const namesArr = [...names].sort((a, b) => a.localeCompare(b, 'ar'));
+        window.studentNamesList = namesArr;
+        window.studentNamesSet = new Set(namesArr);
+        document.getElementById('expRecipientSuggestions').innerHTML =
+          namesArr.map(n => `<option value="${String(n).replace(/"/g, '&quot;')}">`).join('');
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ names: namesArr, ts: Date.now() }));
+        } catch (e) {}
+      } catch (e) {
+        console.warn('loadStudentNamesForExpenses', e);
+        if (!window.studentNamesSet) window.studentNamesSet = new Set();
+        if (!window.studentNamesList) window.studentNamesList = [];
+      } finally {
+        window._studentNamesLoading = null;
+      }
+    })();
+
+    return window._studentNamesLoading;
+  }
+
+  let refundNameDebounce = null;
+  function onRecipientNameInput() {
+    const category = document.getElementById('expenseCategory').value;
+    if (category !== 'refund') return;
+    clearTimeout(refundNameDebounce);
+    refundNameDebounce = setTimeout(runRefundNameMatch, 350);
+  }
+
+  async function runRefundNameMatch() {
+    const name = document.getElementById('recipientName').value.trim();
+    const msg  = document.getElementById('refundStatusMsg');
+    const list = document.getElementById('refundTxnList');
+    window.selectedRefundTxn = null;
+    list.innerHTML = '';
+    document.getElementById('refundRemainingBox').style.display = 'none';
+
+    if (!name) {
+      msg.style.color = 'var(--text-light)';
+      msg.textContent = 'اكتب اسم الطالب (عربي) واختر من الاقتراحات أو اكتب جزء من الاسم...';
+      return;
+    }
+
+    msg.style.color = 'var(--text-light)';
+    msg.textContent = 'جاري التحقق من الاسم...';
+    await loadStudentNamesForExpenses();
+
+    const matchedNames = resolveRefundStudentNames(name);
+    if (matchedNames.length === 0) {
+      msg.innerHTML = 'لا يوجد طالب بهذا الاسم في سجلات التحصيل — تأكد من الاسم أو اختَر من قائمة الاقتراحات.';
+      msg.style.color = '#c0392b';
+      return;
+    }
+
+    // لو الاسم المكتوب مختلف شوية عن المسجّل، حدّث الحقل بالاسم الرسمي الأول
+    if (matchedNames.length === 1 && matchedNames[0] !== name) {
+      document.getElementById('recipientName').value = matchedNames[0];
+    }
+
+    msg.textContent = 'جاري البحث عن دفعات هذا الطالب...';
+    try {
+      const snaps = await Promise.all(
+        matchedNames.map(n =>
+          db.collection('transactions')
+            .where('schoolId', '==', schoolId)
+            .where('studentName', '==', n)
+            .get()
+        )
+      );
+
+      const txns = [];
+      const seen = new Set();
+      snaps.forEach(snap => {
+        snap.forEach(doc => {
+          if (seen.has(doc.id)) return;
+          seen.add(doc.id);
+          txns.push({ id: doc.id, ...doc.data() });
+        });
+      });
+      txns.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      window.refundTxnOptions = txns;
+
+      if (txns.length === 0) {
+        msg.innerHTML = 'الاسم موجود لكن لا توجد دفعات مسجلة لهذا الطالب.';
+        msg.style.color = '#c0392b';
+        return;
+      }
+
+      if (matchedNames.length > 1) {
+        msg.innerHTML = `وُجد أكثر من تطابق للاسم (${matchedNames.length}) — ${txns.length} دفعة. اختر الدفعة الصحيحة:`;
+      } else {
+        msg.textContent = `تم إيجاد ${txns.length} دفعة — اختر الدفعة المطلوب خصم الاسترداد منها:`;
+      }
+      msg.style.color = 'var(--text-light)';
+      list.innerHTML = txns.map((t, idx) => `
+        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer">
+          <input type="radio" name="refundTxnRadio" value="${idx}" onchange="selectRefundTxn(${idx})" />
+          <span style="flex:1">
+            <strong>${formatCurrency ? formatCurrency(t.amount||0) : (t.amount||0)}</strong>
+            — ${escapeHtml(t.studentName || '')} — ${escapeHtml(t.paymentItem || '')} — ${escapeHtml(t.date || '')}${t.receiptNumber ? ' — إيصال #' + escapeHtml(t.receiptNumber) : ''}
+          </span>
+        </label>
+      `).join('');
+    } catch (e) {
+      msg.textContent = 'خطأ في البحث: ' + e.message;
+      msg.style.color = '#c0392b';
+    }
+  }
+
+  function selectRefundTxn(idx) {
+    window.selectedRefundTxn = window.refundTxnOptions[idx] || null;
+    if (window.selectedRefundTxn?.studentName) {
+      document.getElementById('recipientName').value = window.selectedRefundTxn.studentName;
+    }
+    updateRefundRemaining();
+  }
+
+  function updateRefundRemaining() {
+    const category = document.getElementById('expenseCategory').value;
+    const box = document.getElementById('refundRemainingBox');
+    if (category !== 'refund' || !window.selectedRefundTxn) { box.style.display = 'none'; return; }
+
+    const refundAmount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+    const paid = window.selectedRefundTxn.amount || 0;
+    const remaining = paid - refundAmount;
+
+    box.style.display = 'block';
+    if (refundAmount <= 0) {
+      box.style.background = '#fff8e1'; box.style.color = '#8a6d00';
+      box.textContent = 'ادخل مبلغ الاسترداد لحساب المتبقي.';
+    } else if (remaining < 0) {
+      box.style.background = '#fdecea'; box.style.color = '#c0392b';
+      box.textContent = `⚠ مبلغ الاسترداد أكبر من المبلغ المدفوع في هذه الدفعة (${formatCurrency ? formatCurrency(paid) : paid}).`;
+    } else {
+      box.style.background = '#e8f5e9'; box.style.color = '#1b5e20';
+      box.textContent = `المبلغ المدفوع: ${formatCurrency ? formatCurrency(paid) : paid} — بعد الاسترداد يتبقى: ${formatCurrency ? formatCurrency(remaining) : remaining} (هيتحدث في التحصيل والتقارير تلقائيًا)`;
+    }
+  }
+
+  //  Set today defaults 
+  const todayStr = localDateStr();
+  document.getElementById('filterDate').value = todayStr;
+  document.getElementById('expenseDate').value = todayStr;
+  const ym = todayStr.substring(0,7);
+  document.getElementById('filterMonth').value = ym;
+
+  //  Period management 
+  function setPeriod(period, btn) {
+    currentPeriod = period;
+    document.querySelectorAll('.period-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.getElementById('dailyFilter').style.display  = period === 'daily'   ? 'block' : 'none';
+    document.getElementById('weeklyFilter').style.display = period === 'weekly'  ? 'block' : 'none';
+    document.getElementById('monthlyFilter').style.display= period === 'monthly' ? 'block' : 'none';
+
+    const cf = document.getElementById('customFilter');
+    cf.style.display = period === 'custom' ? 'grid' : 'none';
+
+    loadReport();
+  }
+
+  function getDateRange() {
+    const today = new Date();
+    const fmt = d => localDateStr(d);
+
+    if (currentPeriod === 'daily') {
+      const d = document.getElementById('filterDate').value || todayStr;
+      return { from: d, to: d, label: `يوم ${d}` };
+    }
+    if (currentPeriod === 'weekly') {
+      const start = document.getElementById('filterWeekStart').value || fmt(today);
+      const end   = new Date(start);
+      end.setDate(end.getDate() + 6);
+      return { from: start, to: fmt(end), label: `أسبوع من ${start} إلى ${fmt(end)}` };
+    }
+    if (currentPeriod === 'monthly') {
+      const m     = document.getElementById('filterMonth').value || ym;
+      const [y, mo] = m.split('-').map(Number);
+      const last  = new Date(y, mo, 0);
+      return { from: `${m}-01`, to: fmt(last), label: `شهر ${m}` };
+    }
+    // custom
+    const from = document.getElementById('filterFrom').value || todayStr;
+    const to   = document.getElementById('filterTo').value   || todayStr;
+    return { from, to, label: `من ${from} إلى ${to}` };
+  }
+
+  //  Category helpers 
+  function getCatLabel(val) {
+    const c = EXPENSE_CATEGORIES.find(x => x.value === val);
+    return c ? `${c.icon} ${c.label}` : val;
+  }
+
+  //  يوم الشغل (Work Day) 
+  // يوم الشغل بيبدأ 7 الصبح ويخلص 7 الصبح اللي بعده (مش نص الليل زي اليوم التقويمي العادي)
+  // فأي وقت قبل 7 الصبح بيتحسب لسه على يوم الشغل بتاع "امبارح"
+  function getWorkDayKey(dateObj) {
+    const dt = new Date(dateObj);
+    const cutover = new Date(dt);
+    cutover.setHours(7, 0, 0, 0);
+    if (dt < cutover) cutover.setDate(cutover.getDate() - 1);
+    const y = cutover.getFullYear();
+    const m = String(cutover.getMonth() + 1).padStart(2, '0');
+    const day = String(cutover.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  //  Load custodian (العهدة السابقة / الجديدة / رصيد الخزنة) from Firestore 
+  async function loadPrevCustodian() {
+    const ref = db.collection('custodians').doc(schoolId);
+    try {
+      // قراءة عادية الأول (أرخص) — الترانزاكشن بس لو لسه محتاج تهيئة
+      const quick = await ref.get();
+      const reseed = CUSTODY_RESEED[schoolId];
+      const zeroFix = CUSTODY_PREV_ZERO[schoolId];
+      if (quick.exists && quick.data().custodyV3 && !(reseed && quick.data().reseedId !== reseed.id)
+          && !(zeroFix && quick.data().prevZeroId !== zeroFix)) {
+        const q = quick.data();
+        prevCustodian = q.prevAmount   || 0;
+        newCustodian  = q.newAmount    || 0;
+        vaultBalance  = q.vaultBalance || 0;
+        window._custLoadedAt = Date.now();
+        showCustDiag('');
+        return;
+      }
+      const data = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const d = snap.exists ? snap.data() : null;
+        if (d && d.custodyV3 && !(reseed && d.reseedId !== reseed.id)) {
+          if (zeroFix && d.prevZeroId !== zeroFix) {
+            tx.set(ref, {
+              prevAmount: 0,
+              prevZeroId: zeroFix,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedBy: 'system-prev-zero'
+            }, { merge: true });
+            return { ...d, prevAmount: 0 };
+          }
+          return d;
+        }
+        // أول تشغيل للنظام الجديد — تهيئة مرة واحدة
+        const seedHere = CUSTODY_SEED.schoolId === schoolId; // بريستول فقط — باقي المدارس أرقامها محفوظة زي ما هي
+        const init = reseed
+          ? { prevAmount: reseed.prevAmount, newAmount: reseed.newAmount, vaultBalance: reseed.vaultBalance }
+          : seedHere
+          ? { prevAmount: CUSTODY_SEED.prevAmount, newAmount: CUSTODY_SEED.newAmount, vaultBalance: CUSTODY_SEED.vaultBalance }
+          : { prevAmount: d?.prevAmount || 0, newAmount: d?.newAmount || 0, vaultBalance: d?.vaultBalance || 0 };
+        tx.set(ref, {
+          schoolId, ...init,
+          custodyV2: true,
+          custodyV3: true,
+          ...(reseed ? { reseedId: reseed.id } : {}),
+          ...(zeroFix ? { prevZeroId: zeroFix } : {}),
+          manualRemaining: null,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: 'system-custody-v3-init'
+        }, { merge: true });
+        return init;
+      });
+      prevCustodian = data.prevAmount   || 0;
+      newCustodian  = data.newAmount    || 0;
+      vaultBalance  = data.vaultBalance || 0;
+      window._custLoadedAt = Date.now();
+      showCustDiag(!prevCustodian && !newCustodian && !vaultBalance
+        ? `كل الأرقام صفر — المدرسة الحالية: ${schoolId} | الحساب: ${session.email} | custodyV3: ${data.custodyV3 ? 'نعم' : 'لا'}` : '');
+    } catch (e) {
+      console.error('فشل تحميل العهدة:', e);
+      showCustDiag(`فشل تحميل العهدة — المدرسة: ${schoolId} | الحساب: ${session.email} | الخطأ: ${e.code || ''} ${e.message || e}`);
+    }
+  }
+
+  function showCustDiag(msg) {
+    let el = document.getElementById('custDiag');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'custDiag';
+      el.style.cssText = 'background:#fdecea;color:#c0392b;border:1px solid #c0392b;border-radius:8px;padding:10px 14px;margin-bottom:1rem;font-weight:700;font-size:0.85rem;direction:rtl';
+      document.getElementById('custodianSummary').before(el);
+    }
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  let _reportDebounce = null;
+  function debouncedLoadReport() {
+    clearTimeout(_reportDebounce);
+    _reportDebounce = setTimeout(loadReport, 700);
+  }
+
+  //  Load report 
+  async function loadReport() {
+    const { from, to, label } = getDateRange();
+    const catFilter  = document.getElementById('filterCategory').value;
+    const nameFilter = document.getElementById('filterRecipient').value.trim().toLowerCase();
+
+    document.getElementById('reportPeriodLabel').textContent = label;
+
+    // Show loading
+    document.getElementById('expensesTableBody').innerHTML =
+      '<tr><td colspan="7"><div class="loading-spinner"></div></td></tr>';
+    document.getElementById('breakdownArea').innerHTML = '<div class="loading-spinner"></div>';
+
+    try {
+      // category filter بيتعمل client-side عشان Firestore مش بيسمح بـ where على field تاني مع range query
+      let query = db.collection('expenses')
+        .where('schoolId', '==', schoolId)
+        .where('date', '>=', from)
+        .where('date', '<=', to);
+
+      const snap = await query.get();
+
+      currentData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      // Client-side filters
+      if (catFilter) {
+        currentData = currentData.filter(d => (d.category || '') === catFilter);
+      }
+
+      if (nameFilter) {
+        currentData = currentData.filter(d =>
+          (d.recipientName || '').toLowerCase().includes(nameFilter)
+        );
+      }
+
+      // Sort by date desc, then createdAt desc
+      currentData.sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+      });
+
+      renderTable();
+      renderBreakdown();
+
+      // رصيد الخزنة بيتقرا من الداتابيز علشان يفضل متزامن لو أكتر من حد شغال
+      if (!window._custLoadedAt || Date.now() - window._custLoadedAt > 120000) await loadPrevCustodian();
+      updateCustodianCards();
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById('expensesTableBody').innerHTML =
+        `<tr><td colspan="7" style="color:var(--danger);text-align:center"> خطأ في التحميل: ${err.message}</td></tr>`;
+    }
+  }
+
+  //  Render table 
+  function renderTable() {
+    const tbody = document.getElementById('expensesTableBody');
+    const tfoot = document.getElementById('expensesTableFoot');
+    const total = currentData.reduce((s, d) => s + (d.amount || 0), 0);
+
+    document.getElementById('tableCount').textContent = currentData.length + ' سجل';
+    document.getElementById('reportCount').textContent = currentData.length;
+    document.getElementById('reportTotal').textContent = formatCurrency(total);
+
+    const maxAmt = currentData.length ? Math.max(...currentData.map(d => d.amount || 0)) : 0;
+    document.getElementById('reportMax').textContent = maxAmt ? formatCurrency(maxAmt) : '—';
+
+    if (currentData.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7">
+        <div class="empty-state">
+          <div class="empty-state-icon"></div>
+          <div class="empty-state-title">لا توجد مصروفات في هذه الفترة</div>
+        </div>
+      </td></tr>`;
+      tfoot.innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    currentData.forEach((d, i) => {
+      const tr = document.createElement('tr');
+      const isAdmin = SESSION.isAdmin();
+      tr.innerHTML = `
+        <td class="text-sm text-muted">${i + 1}</td>
+        <td class="text-sm">${escapeHtml(d.date)}</td>
+        <td><strong>${escapeHtml(d.recipientName)}</strong>${d.linkedTransactionId ? `<div class="text-sm text-muted">تم الخصم من دفعة الطالب — متبقي ${formatCurrency(d.remainingAfterRefund || 0)}</div>` : ''}</td>
+        <td><span class="badge badge-expense">${escapeHtml(getCatLabel(d.category))}${d.customLabel ? ' — ' + escapeHtml(d.customLabel) : ''}</span></td>
+        <td class="text-bold text-primary">${formatCurrency(d.amount)}</td>
+        <td class="text-sm text-muted">${escapeHtml(d.notes || '—')}</td>
+        <td>
+          <button class="btn btn-sm" onclick="openEditExpenseModal('${d.id}')" style="color:var(--primary);background:none;border:1px solid var(--primary);border-radius:4px;padding:2px 8px;font-size:0.75rem;cursor:pointer;margin-left:4px">✏</button>
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="deleteExpense('${d.id}')" title="حذف"></button>` : ''}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tfoot.innerHTML = `
+      <tr class="table-footer-total">
+        <td colspan="4" style="padding:0.75rem 1rem;font-size:0.9rem">
+          الإجمالي (${currentData.length} عملية)
+        </td>
+        <td style="padding:0.75rem 1rem;font-size:1rem;font-weight:900;color:var(--primary)">
+          ${formatCurrency(total)}
+        </td>
+        <td colspan="2"></td>
+      </tr>
+    `;
+  }
+
+  //  Render breakdown 
+  function renderBreakdown() {
+    const catTotals = {};
+    currentData.forEach(d => {
+      if (!catTotals[d.category]) catTotals[d.category] = 0;
+      catTotals[d.category] += d.amount || 0;
+    });
+
+    const area = document.getElementById('breakdownArea');
+    if (Object.keys(catTotals).length === 0) {
+      area.innerHTML = `<div class="empty-state">
+        <div class="empty-state-icon"></div>
+        <div class="empty-state-title">لا توجد بيانات</div>
+      </div>`;
+      return;
+    }
+
+    const sorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+    const maxVal = sorted[0][1];
+
+    area.innerHTML = sorted.map(([cat, total]) => `
+      <div class="breakdown-bar">
+        <div class="breakdown-bar-label">
+          <span>${getCatLabel(cat)}</span>
+          <span style="color:var(--primary)">${formatCurrency(total)}</span>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill" style="width:${Math.round(total/maxVal*100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  //  Update custodian summary cards 
+  function updateCustodianCards() {
+    const gross = prevCustodian + newCustodian;
+    document.getElementById('custPrev').textContent  = formatCurrency(prevCustodian);
+    document.getElementById('custNew').textContent   = formatCurrency(newCustodian);
+    document.getElementById('custGross').textContent = formatCurrency(gross);
+    document.getElementById('custTotal').textContent = formatCurrency(vaultBalance);
+
+    // لون رصيد الخزنة لو بقى بالسالب
+    const totalCard = document.querySelector('.custodian-card.total');
+    totalCard.style.background = vaultBalance < 0
+      ? 'linear-gradient(135deg, #c62828, #b71c1c)'
+      : '';
+  }
+
+  //  Add Expense Modal 
+  function openAddModal() {
+    document.getElementById('addModal').classList.remove('hidden');
+    document.getElementById('addAlert').classList.add('hidden');
+    document.getElementById('recipientName').focus();
+  }
+  function closeAddModal() {
+    document.getElementById('addModal').classList.add('hidden');
+    document.getElementById('recipientName').value    = '';
+    document.getElementById('expenseDate').value      = todayStr;
+    document.getElementById('expenseAmount').value    = '';
+    document.getElementById('expenseCategory').value  = '';
+    document.getElementById('expenseCustomLabel').value = '';
+    document.getElementById('customLabelGroup').style.display = 'none';
+    document.getElementById('expenseNotes').value     = '';
+    resetRefundState();
+  }
+
+  function showAddAlert(msg, type='error') {
+    const el = document.getElementById('addAlert');
+    el.className = `alert alert-${type}`;
+    el.innerHTML = `<span>${type==='error'?'':''}</span><span>${msg}</span>`;
+    el.classList.remove('hidden');
+    if (type === 'success') setTimeout(() => el.classList.add('hidden'), 3000);
+  }
+
+  async function saveExpense() {
+    let recipientName = document.getElementById('recipientName').value.trim();
+    const date          = document.getElementById('expenseDate').value;
+    const amount        = parseFloat(document.getElementById('expenseAmount').value);
+    const category      = document.getElementById('expenseCategory').value;
+    const notes         = document.getElementById('expenseNotes').value.trim();
+    const customLabel   = document.getElementById('expenseCustomLabel').value.trim();
+
+    if (!recipientName) return showAddAlert('من فضلك ادخل اسم المستلم');
+    if (!date)          return showAddAlert('من فضلك اختر التاريخ');
+    if (!amount || amount <= 0) return showAddAlert('من فضلك ادخل مبلغ صحيح');
+    if (!category)      return showAddAlert('من فضلك اختر فئة المصروف (المقابل)');
+
+    const cat = EXPENSE_CATEGORIES.find(c => c.value === category);
+    if (cat?.customLabel && !customLabel) return showAddAlert('من فضلك اكتب البيان');
+
+    // تحقق خاص بالاسترداد — لازم دفعة مختارة والمبلغ متسّق معاها
+    let refundTxn = null;
+    if (category === 'refund') {
+      await loadStudentNamesForExpenses();
+      const matched = resolveRefundStudentNames(recipientName);
+      if (!window.selectedRefundTxn) {
+        if (matched.length === 0) {
+          return showAddAlert('اسم المستلم مش موجود في سجلات التحصيل — اختَر الاسم من الاقتراحات');
+        }
+        return showAddAlert('من فضلك اختر الدفعة المطلوب خصم الاسترداد منها من القائمة');
+      }
+      refundTxn = window.selectedRefundTxn;
+      if (refundTxn.studentName) {
+        recipientName = refundTxn.studentName;
+        document.getElementById('recipientName').value = recipientName;
+      }
+      if (amount > (refundTxn.amount || 0)) {
+        return showAddAlert('مبلغ الاسترداد أكبر من المبلغ المدفوع في الدفعة المختارة');
+      }
+    }
+
+    const btn     = document.getElementById('saveExpenseBtn');
+    const btnText = document.getElementById('saveBtnText');
+    const loader  = document.getElementById('saveBtnLoader');
+    btn.disabled  = true;
+    btnText.classList.add('hidden');
+    loader.classList.remove('hidden');
+
+    try {
+      const finalLabel = cat?.customLabel ? customLabel : (cat?.label || category);
+      const expense = {
+        schoolId,
+        recipientName,
+        date,
+        amount,
+        category,
+        categoryLabel: finalLabel,
+        customLabel:   cat?.customLabel ? customLabel : null,
+        notes,
+        createdBy: session.email,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        workDayKey: getWorkDayKey(new Date()), // يوم الشغل (7 صباحا ل 7 صباحا) — علشان تصفير العهدة كل يوم
+        year:  txDateFields(date).year,
+        month: txDateFields(date).month,
+        week:  txDateFields(date).week
+      };
+
+      let newExpenseId = null;
+      const expRef  = db.collection('expenses').doc();
+      const custRef = db.collection('custodians').doc(schoolId);
+
+      if (refundTxn) {
+        // خصم الاسترداد من الدفعة الأصلية في التحصيل — بشكل ذري (Firestore transaction)
+        const txnRef = db.collection('transactions').doc(refundTxn.id);
+        const result = await db.runTransaction(async (t) => {
+          const freshSnap = await t.get(txnRef);
+          if (!freshSnap.exists) throw new Error('الدفعة الأصلية لم تعد موجودة');
+          const freshData    = freshSnap.data();
+          const currentAmount= freshData.amount || 0;
+          if (amount > currentAmount) throw new Error('مبلغ الاسترداد أكبر من المبلغ المدفوع الحالي في هذه الدفعة (ممكن حد استرد منها قبلك)');
+          const newAmount = currentAmount - amount;
+          // الاسترداد = فلوس رجعت للطالب على بند اتلغى — مش مستحقات ما اتدفعتش.
+          // فالمديونية (debt) في الإيصال وفي سجل الدين ما بتتغيرش.
+          t.update(txnRef, {
+            amount:  newAmount,
+            refunds: firebase.firestore.FieldValue.arrayUnion({
+              amount, date, notes: expense.customLabel || notes || 'استرداد',
+              refundedBy: session.email, refundedAt: new Date().toISOString()
+            })
+          });
+          // المصروف + خصم الخزنة في نفس العملية — يا كله يتسجل يا ولا حاجة
+          t.set(expRef, {
+            ...expense,
+            linkedTransactionId: refundTxn.id,
+            linkedStudentName: recipientName,
+            originalAmount: currentAmount,
+            remainingAfterRefund: newAmount
+          });
+          t.set(custRef, { schoolId, vaultBalance: firebase.firestore.FieldValue.increment(-amount) }, { merge: true });
+          return { originalAmount: currentAmount, newAmount };
+        });
+
+        expense.linkedTransactionId = refundTxn.id;
+        expense.linkedStudentName   = recipientName;
+        expense.originalAmount      = result.originalAmount;
+        expense.remainingAfterRefund= result.newAmount;
+
+        // امسح كاش الأسماء عشان يترفريش لو الاسم اتغير من مكان تاني لاحقًا
+        sessionStorage.removeItem(`student_names_${schoolId}`);
+      }
+
+      // مصروف عادي: حفظ المصروف + خصمه من رصيد الخزنة في عملية واحدة (batch)
+      if (!refundTxn) {
+        const batch   = db.batch();
+        batch.set(expRef, expense);
+        batch.set(custRef, { schoolId, vaultBalance: firebase.firestore.FieldValue.increment(-amount) }, { merge: true });
+        await batch.commit();
+      }
+      newExpenseId = expRef.id;
+      vaultBalance = round2(vaultBalance - amount);
+      updateCustodianCards();
+
+      showAddAlert(refundTxn
+        ? `تم حفظ الاسترداد وخصمه من دفعة الطالب بنجاح! المتبقي: ${formatCurrency(expense.remainingAfterRefund)}`
+        : 'تم حفظ المصروف بنجاح! ', 'success');
+      // إشعار الأدمن: اسم المدرسة + البيان + المستلم + المبلغ
+      const expenseNotify = {
+        schoolId,
+        schoolName: SESSION.getSchool()?.name || '',
+        action: refundTxn ? 'استرداد مصروف' : 'مصروف جديد',
+        type: refundTxn ? 'expense_refund' : 'expense',
+        recipientName: expense.recipientName || '',
+        bayan: expense.customLabel || expense.categoryLabel || expense.notes || 'مصروف',
+        categoryLabel: expense.categoryLabel || '',
+        customLabel: expense.customLabel || '',
+        notes: expense.notes || '',
+        amount: expense.amount || 0,
+        createdBy: session.email,
+        url: 'expenses.html'
+      };
+      if (typeof notifyAdminsOfExpense === 'function') {
+        notifyAdminsOfExpense(expenseNotify).catch(() => {});
+      } else if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity(
+          expenseNotify.action,
+          `المستلم: ${expenseNotify.recipientName} — البيان: ${expenseNotify.bayan} — ${formatCurrency(expenseNotify.amount)}`,
+          { type: expenseNotify.type, url: 'expenses.html' }
+        );
+      }
+      setTimeout(() => {
+        closeAddModal();
+        loadReport();
+      }, 1200);
+
+    } catch (err) {
+      showAddAlert('خطأ في الحفظ: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btnText.classList.remove('hidden');
+      loader.classList.add('hidden');
+    }
+  }
+
+  //  Delete 
+  async function deleteExpense(id) {
+    if (!confirm('هل تريد حذف هذا المصروف؟')) return;
+    try {
+      const expRef  = db.collection('expenses').doc(id);
+      const custRef = db.collection('custodians').doc(schoolId);
+      const expSnap = await expRef.get();
+      const exp = expSnap.exists ? expSnap.data() : {};
+      const delAmount = exp.amount || 0;
+      if (exp.category === 'refund' && exp.linkedTransactionId) {
+        // حذف استرداد مربوط: المبلغ يرجع للإيصال الأصلي ويتشال من refunds[] — كله مع بعض
+        await db.runTransaction(async (t) => {
+          const txRef = db.collection('transactions').doc(exp.linkedTransactionId);
+          const txSnap = await t.get(txRef);
+          if (txSnap.exists) {
+            const td = txSnap.data();
+            const refunds = Array.isArray(td.refunds) ? td.refunds.slice() : [];
+            let idx = refunds.findIndex(r => Number(r.amount) === Number(delAmount) && r.date === exp.date);
+            if (idx < 0) idx = refunds.findIndex(r => Number(r.amount) === Number(delAmount));
+            if (idx >= 0) refunds.splice(idx, 1);
+            t.update(txRef, { amount: (Number(td.amount) || 0) + delAmount, refunds });
+          }
+          t.delete(expRef);
+          if (delAmount) t.set(custRef, { schoolId, vaultBalance: firebase.firestore.FieldValue.increment(delAmount) }, { merge: true });
+        });
+      } else {
+        const batch = db.batch();
+        batch.delete(expRef);
+        if (delAmount) batch.set(custRef, { schoolId, vaultBalance: firebase.firestore.FieldValue.increment(delAmount) }, { merge: true });
+        await batch.commit();
+      }
+      const schoolName = (SESSION.getSchool && SESSION.getSchool()?.name) || '';
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('حذف مصروف', `تم حذف مصروف رقم ${id}`, {
+          type: 'expense_delete',
+          url: 'expenses.html',
+          title: `حذف مصروف — ${schoolName}`
+        });
+      }
+      loadReport();
+    } catch (err) {
+      alert('خطأ في الحذف: ' + err.message);
+    }
+  }
+
+  //  Custodian Modal — تعديل عهدة (إضافة عهدة فقط) 
+  function openCustodianModal() {
+    document.getElementById('addCustodyCurrent').textContent = formatCurrency(vaultBalance);
+    document.getElementById('addCustodyInput').value = '';
+    document.getElementById('addCustodyPreview').style.display = 'none';
+    document.getElementById('custodianModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('addCustodyInput').focus(), 50);
+  }
+  function closeCustodianModal() {
+    document.getElementById('custodianModal').classList.add('hidden');
+  }
+
+  function previewAddCustody() {
+    const amt = parseFloat(document.getElementById('addCustodyInput').value);
+    const box = document.getElementById('addCustodyPreview');
+    if (!(amt > 0)) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    box.innerHTML =
+      `العهدة السابقة هتبقى: <b>${formatCurrency(vaultBalance)}</b><br>` +
+      `العهدة الجديدة هتبقى: <b>${formatCurrency(amt)}</b><br>` +
+      `رصيد الخزنة هيبقى: <b>${formatCurrency(round2(vaultBalance + amt))}</b>`;
+  }
+
+  async function saveAddCustody() {
+    const amt = round2(parseFloat(document.getElementById('addCustodyInput').value));
+    if (!(amt > 0)) { alert('ادخل مبلغ العهدة'); return; }
+    if (!confirm(`هتضيف عهدة جديدة بمبلغ ${formatCurrency(amt)} ؟`)) return;
+
+    const btn = document.getElementById('addCustodyBtn');
+    btn.disabled = true;
+    const ref = db.collection('custodians').doc(schoolId);
+    try {
+      const res = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const curVault = round2(snap.exists ? (snap.data().vaultBalance || 0) : 0);
+        const out = { prev: curVault, added: amt, vault: round2(curVault + amt) };
+        tx.set(ref, {
+          schoolId,
+          prevAmount:   out.prev,   // رصيد الخزنة القديم بيتحول للعهدة السابقة
+          newAmount:    out.added,  // المبلغ المضاف هو العهدة الجديدة
+          vaultBalance: out.vault,  // رصيد الخزنة = القديم + المضاف
+          ...(CUSTODY_PREV_ZERO[schoolId] ? { prevZeroId: CUSTODY_PREV_ZERO[schoolId] } : {}),
+          custodyV2: true,
+          custodyV3: true,
+          manualRemaining: null,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: session.email
+        }, { merge: true });
+        return out;
+      });
+      prevCustodian = res.prev;
+      newCustodian  = res.added;
+      vaultBalance  = res.vault;
+      updateCustodianCards();
+      closeCustodianModal();
+      // سجل تاريخي للمراجعة (ثانوي — مش بيوقف العملية لو فشل)
+      try {
+        await db.collection('custodyAdditions').add({
+          schoolId, addedAmount: res.added, previousVault: res.prev, newVault: res.vault,
+          addedBy: session.email, addedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e) {}
+    } catch (err) {
+      alert('خطأ في إضافة العهدة: ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  //  Week number helper 
+  function getWeekNumber(d) {
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  }
+
+  // ============================================================
+  // EXPORT EXCEL — بند المصروفات بـ ExcelJS وألوان المدرسة وبوردرات
+  // ============================================================
+  async function exportExcel() {
+    if (typeof ExcelJS === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      document.head.appendChild(s);
+      s.onload = () => exportExcel();
+      return;
+    }
+    if (!currentData || currentData.length === 0) { alert('لا توجد بيانات للتصدير'); return; }
+
+    const school     = SESSION.getSchool();
+    const schoolName = school?.name || 'المدرسة';
+    const { from, to, label } = getDateRange();
+    const total     = currentData.reduce((s,d) => s+(d.amount||0), 0);
+    const remaining = vaultBalance;
+
+    const rawP = (school?.primaryColor   || '#1E2D5A').replace('#','');
+    const rawS = (school?.secondaryColor || '#4A6FA5').replace('#','');
+    const rawA = (school?.accentColor    || '#D6E4F0').replace('#','');
+    const PRI='FF'+rawP, SEC='FF'+rawS, ACC='FF'+rawA;
+    const WHT='FFFFFFFF', BLK='FF000000', RED='FFC00000';
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = schoolName;
+    wb.views   = [{ rightToLeft:true }];
+    const ws = wb.addWorksheet('مصروفات');
+    ws.views  = [{ state:'frozen', rightToLeft:true, xSplit:0, ySplit:3, activeCell:'A4' }];
+    ws.columns = [{width:5},{width:16},{width:30},{width:22},{width:16},{width:32}];
+
+    const hF  = a => ({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+    const brd = (st='medium',c='FF444444') => { const s={style:st,color:{argb:c}}; return {top:s,bottom:s,left:s,right:s}; };
+    const brdM= () => brd('medium','FF555555');
+    const brdT= () => brd('thick','FF222222');
+    const cAl = () => ({horizontal:'center',vertical:'middle',readingOrder:2});
+    const rAl = () => ({horizontal:'right', vertical:'middle',readingOrder:2});
+    const nFmt= cell => { cell.numFmt='#,##0;(#,##0);"-"'; };
+    function sAll(row,bg,fc=BLK,bold=false,sz=10,bFn=brdM) {
+      row.eachCell({includeEmpty:true}, cell => {
+        if(bg) cell.fill=hF(bg);
+        cell.font={name:'Arial',bold,size:sz,color:{argb:fc}};
+        cell.alignment=cAl(); cell.border=bFn();
+      });
+    }
+
+    // صف 1: عنوان
+    const r1 = ws.addRow([`بيان المصروفات — ${schoolName} — ${ACADEMIC_YEAR}`]);
+    ws.mergeCells('A1:F1');
+    sAll(r1,PRI,WHT,true,14,brdT); r1.getCell(1).alignment=cAl(); r1.height=32;
+
+    // صف 2: الفترة
+    const r2 = ws.addRow([`الفترة: ${label}    تاريخ التصدير: ${new Date().toLocaleDateString('ar-EG')}    بواسطة: ${session.email}`]);
+    ws.mergeCells('A2:F2');
+    sAll(r2,SEC,WHT,true,11); r2.getCell(1).alignment=cAl(); r2.height=22;
+
+    // صف 3: هيدر
+    const r3 = ws.addRow(['م','التاريخ','اسم المستلم','المقابل / الفئة','المبلغ (ج.م)','ملاحظات']);
+    sAll(r3,SEC,WHT,true,11,brdT); r3.height=26;
+
+    // بيانات
+    currentData.forEach((d,i) => {
+      const row = ws.addRow([i+1, d.date, d.recipientName||'', d.categoryLabel||getCatLabel(d.category)||'', d.amount||0, d.notes||'']);
+      sAll(row, i%2===0 ? WHT : ('FF'+rawA), BLK, false, 10, brdM);
+      nFmt(row.getCell(5)); row.getCell(3).alignment=rAl(); row.height=20;
+    });
+
+    // إجمالي
+    const totR = ws.addRow(['الإجمالي','','','', total,'']);
+    ws.mergeCells(`A${totR.number}:D${totR.number}`);
+    sAll(totR,PRI,WHT,true,12,brdT); nFmt(totR.getCell(5)); totR.height=26;
+
+    ws.addRow([]);
+
+    // ملخص العهدة والرصيد
+    [
+      ['العهدة السابقة', prevCustodian, 'FF1565C0', WHT],
+      ['العهدة الجديدة', newCustodian,  'FF2E7D32', WHT],
+      ['إجمالي المصروفات', total,        RED,        WHT],
+      ['رصيد الخزنة', remaining,      remaining>=0?'FF1B5E20':'FFC00000', WHT],
+    ].forEach(([lbl,val,bg,fc]) => {
+      const sr = ws.addRow([lbl,'','','',val,'']);
+      ws.mergeCells(`A${sr.number}:D${sr.number}`);
+      sAll(sr,bg,fc,true,11,brdT); nFmt(sr.getCell(5)); sr.height=24;
+    });
+
+    ws.addRow([]);
+    const ftr = ws.addRow([`Designed by Eng. Kareem Ali Mousa — ${new Date().toLocaleDateString('ar-EG')}`]);
+    ws.mergeCells(`A${ftr.number}:F${ftr.number}`);
+    ftr.getCell(1).font={name:'Arial',size:9,color:{argb:'FF888888'}}; ftr.getCell(1).alignment=cAl();
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob= new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href=url; a.download=`مصروفات_${schoolName}_${from}.xlsx`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ============================================================
+  // شيت المصروفات اليومي — تصميم احترافي عريض بعرض الصفحة
+  // ============================================================
+  async function exportDailyExpensesSheet() {
+    if (typeof ExcelJS === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      document.head.appendChild(s);
+      s.onload = () => exportDailyExpensesSheet();
+      return;
+    }
+
+    const school      = SESSION.getSchool();
+    const schoolName  = school?.name || 'المدرسة';
+    const today       = localDateStr(new Date());
+    const filterDateEl= document.getElementById('filterDate');
+    const selectedDate= (filterDateEl && filterDateEl.value) ? filterDateEl.value : today;
+
+    // جلب العهدة
+    let custPrev=0, custNew=0, custVault=vaultBalance;
+    try {
+      const cd = await db.collection('custodians').doc(schoolId).get();
+      if (cd.exists) { custPrev=cd.data().prevAmount||0; custNew=cd.data().newAmount||0; custVault=cd.data().vaultBalance||0; }
+    } catch(e) {}
+
+    // جلب مصروفات اليوم
+    let dayExpenses=[];
+    try {
+      const es = await db.collection('expenses')
+        .where('schoolId','==',schoolId)
+        .where('date','==',selectedDate).get();
+      es.forEach(doc => dayExpenses.push({id:doc.id,...doc.data()}));
+      dayExpenses.sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+    } catch(e) {}
+
+    // نظام العهدة فقط - لا نحتاج إيرادات اليوم
+    // العملية تقتصر على: صرف من العهدة + تحصيل بـ العهدة
+
+    // مصروفات الأيام اللي بعد اليوم المختار (لو الشيت لتاريخ قديم) علشان نرجّع رصيد الخزنة لوقتها
+    let laterExpenses = 0;
+    try {
+      const ls = await db.collection('expenses')
+        .where('schoolId','==',schoolId)
+        .where('date','>',selectedDate).get();
+      ls.forEach(d => { laterExpenses += d.data().amount || 0; });
+    } catch(e) {}
+
+    const totalExpenses  = dayExpenses.reduce((s,e)=>s+(e.amount||0),0);
+    const closingBalance = custVault + laterExpenses;
+    const openingBalance = closingBalance + totalExpenses;
+
+    // ============================================================
+    // ألوان المدرسة
+    // ============================================================
+    const rawP = (school?.primaryColor   || '#1E2D5A').replace('#','').toUpperCase();
+    const rawS = (school?.secondaryColor || '#4A6FA5').replace('#','').toUpperCase();
+    const rawA = (school?.accentColor    || '#D6E4F0').replace('#','').toUpperCase();
+    const PRI  = 'FF' + rawP;
+    const SEC  = 'FF' + rawS;
+    const ACC  = 'FF' + rawA;
+    const WHT  = 'FFFFFFFF';
+    const BLK  = 'FF111111';
+    const BLUE = 'FF1A4A80';
+    const GRN  = 'FF1B5E20';
+    const RED  = 'FFC00000';
+    const DRED = 'FF8B0000';
+    const LGRY = 'FFF7F7F7';
+    const MGRY = 'FFE8E8E8';
+    const DGRY = 'FFCCCCCC';
+
+    // تاريخ عربي منسق
+    const dateObj    = new Date(selectedDate + 'T00:00:00');
+    const dateAr     = dateObj.toLocaleDateString('ar-EG', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    const printDateAr= new Date().toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' });
+
+    // ============================================================
+    // إنشاء الـ Workbook
+    // ============================================================
+    const wb = new ExcelJS.Workbook();
+    wb.creator  = schoolName;
+    wb.modified = new Date();
+    wb.views    = [{ rightToLeft: true }];
+
+    const ws = wb.addWorksheet(`مصروفات ${selectedDate}`, {
+      views: [{ state:'frozen', rightToLeft:true, xSplit:0, ySplit:5, activeCell:'A6' }],
+      pageSetup: {
+        paperSize: 9,        // A4
+        orientation: 'landscape',
+        fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+        margins: { left:0.4, right:0.4, top:0.5, bottom:0.5, header:0.2, footer:0.2 }
+      },
+      headerFooter: {
+        oddFooter: `&C&"Arial,Regular"&9${schoolName} — بيان المصروفات اليومي — ${selectedDate}    |    صفحة &P من &N`
+      }
+    });
+
+    // ============================================================
+    // الأعمدة — 11 عمود بعرض الصفحة الكامل
+    // A=م  B=التاريخ  C=اسم المستلم  D=الفئة  E=البيان
+    // F=المبلغ  G=نقدي؟  H=التوقيع  I=ملاحظات  J=رقم الإيصال  K=بواسطة
+    // ============================================================
+    ws.columns = [
+      { key:'no',       width: 5  },   // A م
+      { key:'date',     width: 14 },   // B التاريخ
+      { key:'name',     width: 28 },   // C اسم المستلم
+      { key:'cat',      width: 18 },   // D الفئة
+      { key:'bayan',    width: 26 },   // E البيان / المقابل
+      { key:'amount',   width: 16 },   // F المبلغ
+      { key:'method',   width: 12 },   // G طريقة الصرف
+      { key:'sign',     width: 16 },   // H التوقيع
+      { key:'notes',    width: 22 },   // I ملاحظات
+      { key:'receipt',  width: 14 },   // J المرجع
+      { key:'by',       width: 14 },   // K بواسطة
+    ];
+    const LC   = 'K'; // آخر عمود
+    const NCOLS= 11;
+
+    // ============================================================
+    // دوال مساعدة
+    // ============================================================
+    const hF    = a => ({ type:'pattern', pattern:'solid', fgColor:{ argb:a } });
+    const brd   = (st,c) => { const s={style:st,color:{argb:c}}; return {top:s,bottom:s,left:s,right:s}; };
+    const brdTk = () => brd('thick',  'FF111111');
+    const brdMd = () => brd('medium', 'FF333333');
+    const brdSm = () => brd('thin',   'FF888888');
+    const brdDb = () => ({ top:brd('thick','FF111111').top, bottom:brd('thick','FF111111').bottom, left:brd('medium','FF333333').left, right:brd('medium','FF333333').right });
+    const cAl   = (wrap=false) => ({ horizontal:'center', vertical:'middle', wrapText:wrap, readingOrder:2 });
+    const rAl   = (wrap=false) => ({ horizontal:'right',  vertical:'middle', wrapText:wrap, readingOrder:2 });
+    const nFmt  = cell => { cell.numFmt = '#,##0;[Red](#,##0);"-"'; };
+    const merge  = (r, from, to) => ws.mergeCells(`${from}${r}:${to}${r}`);
+
+    function fillRow(row, bg, fc, bold, sz, bFn=brdMd, al=cAl) {
+      row.eachCell({ includeEmpty:true }, cell => {
+        if (bg) cell.fill = hF(bg);
+        cell.font      = { name:'Arial', bold, size:sz, color:{ argb:fc } };
+        cell.alignment = al();
+        cell.border    = bFn();
+      });
+    }
+    function sc(cell, bg, fc, bold, sz, bFn=brdMd, al=cAl) {
+      if (bg) cell.fill = hF(bg);
+      cell.font      = { name:'Arial', bold, size:sz, color:{ argb:fc } };
+      cell.alignment = al();
+      cell.border    = bFn();
+    }
+
+    // ============================================================
+    // صف 1 — شريط ملوّن بلون المدرسة (تزييني فقط)
+    // ============================================================
+    const rStripe = ws.addRow(Array(NCOLS).fill(''));
+    merge(rStripe.number, 'A', LC);
+    rStripe.getCell(1).fill = hF(SEC);
+    rStripe.height = 6;
+
+    // ============================================================
+    // صف 2 — العنوان الكبير
+    // ============================================================
+    const r1 = ws.addRow([`بيان المصروفات اليومي — ${schoolName}`]);
+    merge(r1.number, 'A', LC);
+    sc(r1.getCell(1), PRI, WHT, true, 18, brdTk, cAl);
+    r1.height = 44;
+
+    // ============================================================
+    // صف 3 — شريط المعلومات (تاريخ | سنة دراسية | طباعة)
+    // ============================================================
+    const r2 = ws.addRow([dateAr,'','','التاريخ','','','',`العام الدراسي: ${ACADEMIC_YEAR}`,'','',`طباعة: ${printDateAr}`]);
+    // دمج A:C (يوم)، D:G (التاريخ)، H:J (سنة دراسية)
+    merge(r2.number, 'A', 'C'); merge(r2.number, 'D', 'G'); merge(r2.number, 'H', 'J');
+    [[1,SEC,WHT,true,11],[4,SEC,WHT,true,11],[8,SEC,WHT,true,11],[11,SEC,WHT,true,10]].forEach(([ci,bg,fc,bold,sz])=>{
+      sc(r2.getCell(ci), bg, fc, bold, sz, brdMd, ci===1||ci===4||ci===8 ? cAl : rAl);
+    });
+    r2.getCell(4).value = `التاريخ: ${selectedDate}`;
+    r2.height = 22;
+
+    // ============================================================
+    // صف 4 — شريط الرصيد (عهدة سابقة + عهدة جديدة + رصيد أول اليوم)
+    // ============================================================
+    const rBal = ws.addRow([
+      'العهدة السابقة','','',
+      'العهدة الجديدة','','',
+      'رصيد الخزنة','',''
+    ]);
+    merge(rBal.number,'A','C'); merge(rBal.number,'D','F'); merge(rBal.number,'G','I');
+    [[1,BLUE,WHT],[4,GRN,WHT],[7,PRI,WHT]].forEach(([ci,bg,fc])=>{
+      const lbl = rBal.getCell(ci);
+      lbl.fill=hF(bg); lbl.font={name:'Arial',bold:true,size:11,color:{argb:fc}};
+      lbl.alignment=cAl(true); lbl.border=brdTk();
+    });
+    rBal.height = 20;
+
+    // صف 5 — قيم الرصيد
+    const rBalV = ws.addRow([
+      custPrev,'','',
+      custNew,'','',
+      closingBalance,'',''
+    ]);
+    merge(rBalV.number,'A','C'); merge(rBalV.number,'D','F'); merge(rBalV.number,'G','I');
+    [[1,BLUE,WHT],[4,GRN,WHT],[7,PRI,WHT]].forEach(([ci,bg,fc])=>{
+      const v = rBalV.getCell(ci);
+      v.fill=hF(bg); v.font={name:'Arial',bold:true,size:16,color:{argb:fc}};
+      v.alignment=cAl(); v.border=brdTk();
+      nFmt(v);
+    });
+    rBalV.height = 34;
+
+    // ============================================================
+    // فراغ فاصل
+    // ============================================================
+    const rSep = ws.addRow(Array(NCOLS).fill(''));
+    merge(rSep.number,'A',LC);
+    rSep.getCell(1).fill = hF(MGRY);
+    rSep.height = 5;
+
+    // ============================================================
+    // هيدر جدول المصروفات — صفين (مجموعات + أعمدة)
+    // ============================================================
+    const rHG = ws.addRow(['بيانات المصروف','','','','','المبلغ','','','الملاحظات والمراجع','','']);
+    merge(rHG.number,'A','E'); merge(rHG.number,'F','G'); merge(rHG.number,'H',LC);
+    [[1,PRI,WHT],[6,SEC,WHT],[8,PRI,WHT]].forEach(([ci,bg,fc])=>{
+      const c=rHG.getCell(ci); c.fill=hF(bg);
+      c.font={name:'Arial',bold:true,size:11,color:{argb:fc}};
+      c.alignment=cAl(false); c.border=brdTk();
+    });
+    rHG.height = 20;
+
+    const rHdr = ws.addRow(['م','التاريخ','اسم المستلم / المستفيد','الفئة','البيان / المقابل','المبلغ (ج.م)','طريقة الصرف','التوقيع','ملاحظات','المرجع / الإيصال','بواسطة']);
+    fillRow(rHdr, SEC, WHT, true, 11, brdTk, cAl);
+    rHdr.eachCell((c,i) => { c.alignment = cAl(true); });
+    rHdr.height = 30;
+
+    // ============================================================
+    // بيانات المصروفات
+    // ============================================================
+    let runTotal = 0;
+    if (dayExpenses.length === 0) {
+      const emR = ws.addRow(['—', selectedDate, 'لا توجد مصروفات مسجلة في هذا اليوم', '—', '—', 0, '—', '', '', '', '']);
+      merge(emR.number,'C','E');
+      fillRow(emR, MGRY, BLK, false, 11, brdSm, cAl);
+      nFmt(emR.getCell(6));
+      emR.height = 26;
+    } else {
+      dayExpenses.forEach((e, i) => {
+        const isEven = i % 2 === 0;
+        const bgRow  = isEven ? WHT : LGRY;
+        const amt    = e.amount || 0;
+        runTotal    += amt;
+
+        const row = ws.addRow([
+          i + 1,
+          e.date || selectedDate,
+          e.recipientName || '',
+          e.categoryLabel || getCatLabel(e.category) || '',
+          e.category === e.categoryLabel ? '' : (getCatLabel(e.category) === e.categoryLabel ? e.categoryLabel : getCatLabel(e.category)),
+          amt,
+          'نقدي',    // طريقة الصرف
+          '',          // التوقيع (فراغ للتوقيع اليدوي)
+          e.notes || '',
+          '',          // رقم المرجع
+          (e.createdBy||'').split('@')[0] || ''
+        ]);
+
+        // البيان الحقيقي في E
+        row.getCell(5).value = e.categoryLabel || getCatLabel(e.category) || '';
+
+        fillRow(row, bgRow, BLK, false, 11, brdSm, cAl);
+
+        // رقم التسلسل — وسط
+        sc(row.getCell(1), bgRow, BLK, true, 11, brdSm, cAl);
+
+        // اسم المستلم — يمين بولد
+        sc(row.getCell(3), bgRow, BLK, true, 11, brdSm, rAl);
+
+        // الفئة — وسط مع لون خلفية خفيفة
+        sc(row.getCell(4), isEven ? ('FF'+rawA) : LGRY, PRI, true, 10, brdSm, cAl);
+
+        // البيان — يمين
+        row.getCell(5).alignment = rAl();
+
+        // المبلغ — وسط بولد وأحمر
+        sc(row.getCell(6), isEven ? ('FFFFF0F0') : ('FFFFF5F5'), RED, true, 13, brdMd, cAl);
+        nFmt(row.getCell(6));
+
+        // طريقة الصرف
+        sc(row.getCell(7), bgRow, BLK, false, 10, brdSm, cAl);
+
+        // خانة التوقيع — حدود واضحة للتوقيع اليدوي
+        sc(row.getCell(8), WHT, BLK, false, 10, brdMd, cAl);
+
+        // ملاحظات
+        row.getCell(9).alignment  = rAl(true);
+        row.getCell(9).font       = {name:'Arial',size:10,color:{argb:BLK}};
+
+        row.height = 24;
+      });
+    }
+
+    // ============================================================
+    // صف إجمالي المصروفات
+    // ============================================================
+    const rTot = ws.addRow(['', '', 'إجمالي المصروفات اليومية', '', '', totalExpenses, '', '', `عدد العمليات: ${dayExpenses.length}`, '', '']);
+    merge(rTot.number,'A','B');
+    merge(rTot.number,'C','E');
+    merge(rTot.number,'G','H');
+    merge(rTot.number,'I',LC);
+    sc(rTot.getCell(1), PRI, WHT, true, 11, brdTk, cAl);
+    sc(rTot.getCell(3), PRI, WHT, true, 13, brdTk, cAl);
+    sc(rTot.getCell(6), RED,  WHT, true, 16, brdTk, cAl);
+    nFmt(rTot.getCell(6));
+    sc(rTot.getCell(7), PRI, WHT, true, 11, brdTk, cAl);
+    sc(rTot.getCell(9), SEC, WHT, true, 11, brdTk, cAl);
+    rTot.height = 34;
+
+    // ============================================================
+    // فراغ فاصل
+    // ============================================================
+    const rSep2 = ws.addRow(Array(NCOLS).fill(''));
+    merge(rSep2.number,'A',LC);
+    rSep2.getCell(1).fill = hF(MGRY);
+    rSep2.height = 5;
+
+    // ============================================================
+    // ملخص الموقف المالي اليومي — 4 صفوف بتنسيق جدولي احترافي
+    // ============================================================
+    const rFinHdr = ws.addRow(['الموقف المالي اليومي — ملخص الخزنة']);
+    merge(rFinHdr.number,'A',LC);
+    sc(rFinHdr.getCell(1), PRI, WHT, true, 12, brdTk, rAl);
+    rFinHdr.getCell(1).alignment = { horizontal:'right', vertical:'middle', readingOrder:2, indent:1 };
+    rFinHdr.height = 26;
+
+    // جدول الملخص — كل سطر: وصف (A:H) | مبلغ (I:K)
+    const finRows = [
+      { lbl:'رصيد الخزنة قبل مصروفات اليوم', val:openingBalance, bg:BLUE,                              prefix:'◈' },
+      { lbl:'( - ) إجمالي المصروفات والمدفوعات خلال اليوم',                                                                                  val:totalExpenses,  bg:DRED,                              prefix:'➖' },
+      { lbl:'( = ) رصيد الخزنة في نهاية اليوم',                                                                                              val:closingBalance, bg:closingBalance>=0?GRN:RED,          prefix:'◆' },
+    ];
+
+    finRows.forEach(({ lbl, val, bg, prefix }) => {
+      const sr = ws.addRow([prefix, lbl, '','','','','','', val,'','']);
+      merge(sr.number,'A','A');
+      merge(sr.number,'B','H');
+      merge(sr.number,'I',LC);
+      sc(sr.getCell(1), bg, WHT, true,  14, brdTk, cAl);
+      sc(sr.getCell(2), bg, WHT, true,  12, brdTk, rAl);
+      sr.getCell(2).alignment = { horizontal:'right', vertical:'middle', wrapText:true, readingOrder:2, indent:1 };
+      sc(sr.getCell(9), bg, WHT, true,  16, brdTk, cAl);
+      nFmt(sr.getCell(9));
+      sr.height = 36;
+    });
+
+    // ============================================================
+    // فوتر
+    // ============================================================
+    ws.addRow([]);
+    const rFtr = ws.addRow([`Designed by Eng. Kareem Ali Mousa     —     ${printDateAr}     —     ${schoolName}`]);
+    merge(rFtr.number,'A',LC);
+    rFtr.getCell(1).font      = { name:'Arial', size:9, italic:true, color:{ argb:'FF999999' } };
+    rFtr.getCell(1).alignment = cAl();
+    rFtr.height = 18;
+
+    // ============================================================
+    // تصدير
+    // ============================================================
+    const buf  = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `شيت_المصروفات_${schoolName}_${selectedDate}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  //  PDF Export 
+  function exportPDF() {
+    const school = SESSION.getSchool();
+    const { from, to } = getDateRange();
+    const total      = currentData.reduce((s, d) => s + (d.amount || 0), 0);
+    const remaining  = vaultBalance;
+
+    const rows = currentData.map((d, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${d.date}</td>
+        <td>${d.recipientName}</td>
+        <td>${d.categoryLabel || d.category}</td>
+        <td style="font-weight:800;color:#1a3a6b">${formatCurrency(d.amount)}</td>
+        <td>${d.notes || '—'}</td>
+      </tr>
+    `).join('');
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html dir="rtl"><head>
+        <meta charset="UTF-8">
+        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+        <style>
+          body{font-family:Cairo,sans-serif;padding:24px;font-size:12px;direction:rtl;color:#1a1a2e}
+          .header{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-bottom:12px;border-bottom:3px solid #1a3a6b}
+          .school-name{font-size:18px;font-weight:900;color:#1a3a6b}
+          .report-info{font-size:11px;color:#666;margin-top:4px}
+          .summary-bar{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0;background:#1a3a6b;color:white;padding:12px 16px;border-radius:8px}
+          .sum-item .lbl{font-size:10px;opacity:0.7}
+          .sum-item .val{font-size:16px;font-weight:900}
+          table{width:100%;border-collapse:collapse;margin-top:12px}
+          th{background:#1a3a6b;color:white;padding:7px 8px;text-align:right;font-size:11px}
+          td{padding:6px 8px;border-bottom:1px solid #eee;font-size:11px}
+          tr:nth-child(even){background:#f8f9fa}
+          .foot-row{background:#e8f0fe;font-weight:900;color:#1a3a6b}
+          @media print{@page{size:A4 landscape}body{padding:12px}}
+        </style>
+      </head><body>
+        <div class="header">
+          <img src="${school?.logo}" width="56" height="56" style="object-fit:contain;border-radius:8px" onerror="this.style.display='none'" />
+          <div>
+            <div class="school-name">${school?.name || 'النظام'}</div>
+            <div class="report-info">بيان المصروفات | الفترة: ${from} إلى ${to}</div>
+            <div class="report-info">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} | بواسطة: ${session.email}</div>
+          </div>
+        </div>
+
+        <div class="summary-bar">
+          <div class="sum-item"><div class="lbl">العهدة السابقة</div><div class="val">${formatCurrency(prevCustodian)}</div></div>
+          <div class="sum-item"><div class="lbl">العهدة الجديدة</div><div class="val">${formatCurrency(newCustodian)}</div></div>
+          <div class="sum-item"><div class="lbl">إجمالي المصروفات</div><div class="val">${formatCurrency(total)}</div></div>
+          <div class="sum-item"><div class="lbl">رصيد الخزنة</div><div class="val">${formatCurrency(remaining)}</div></div>
+          <div class="sum-item"><div class="lbl">عدد العمليات</div><div class="val">${currentData.length}</div></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>التاريخ</th><th>اسم المستلم</th>
+              <th>المقابل / الفئة</th><th>المبلغ</th><th>ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr class="foot-row">
+              <td colspan="4">الإجمالي (${currentData.length} عملية)</td>
+              <td>${formatCurrency(total)}</td><td></td>
+            </tr>
+            <tr class="foot-row" style="background:#d4e8ff">
+              <td colspan="4">العهدة السابقة</td>
+              <td>${formatCurrency(prevCustodian)}</td><td></td>
+            </tr>
+            <tr class="foot-row" style="background:#c8e6c9;color:#1b5e20">
+              <td colspan="4" style="font-size:13px">رصيد الخزنة</td>
+              <td style="font-size:14px">${formatCurrency(remaining)}</td><td></td>
+            </tr>
+          </tfoot>
+        </table>
+        <script>window.print();setTimeout(()=>window.close(),900)<\/script>
+      </body></html>
+    `);
+  }
+
+  //  Responsive grid 
+  function checkGridResponsive() {
+    const grid = document.getElementById('mainGrid');
+    if (!grid) return;
+    grid.style.gridTemplateColumns = window.innerWidth <= 900 ? '1fr' : '2fr 1fr';
+  }
+  window.addEventListener('resize', checkGridResponsive);
+  checkGridResponsive();
+
+  //  INIT 
+  async function init() {
+    await loadReport();
+  }
+  init();
+
+  // ============================================================
+  // EDIT EXPENSE MODAL
+  // ============================================================
+  let editingExpenseId = null;
+
+  // ملء select التعديل من نفس قائمة الفئات
+  function populateEditCategory() {
+    const sel = document.getElementById('editExpCategory');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— اختر —</option>';
+    EXPENSE_CATEGORIES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.value;
+      opt.textContent = `${c.icon} ${c.label}`;
+      sel.appendChild(opt);
+    });
+  }
+  populateEditCategory();
+
+  async function openEditExpenseModal(id) {
+    const doc = await db.collection('expenses').doc(id).get();
+    if (!doc.exists) return alert('لم يتم العثور على السجل');
+    const d = doc.data();
+    editingExpenseId = id;
+
+    document.getElementById('editExpRecipient').value  = d.recipientName || '';
+    document.getElementById('editExpAmount').value     = d.amount || '';
+    document.getElementById('editExpDate').value       = d.date || '';
+    document.getElementById('editExpCategory').value   = d.category || '';
+    document.getElementById('editExpNotes').value      = d.notes || '';
+
+    // حقل البيان
+    const cat = EXPENSE_CATEGORIES.find(c => c.value === d.category);
+    const grp = document.getElementById('editCustomLabelGroup');
+    const inp = document.getElementById('editExpCustomLabel');
+    if (cat?.customLabel) {
+      grp.style.display = 'flex';
+      inp.value = d.customLabel || d.categoryLabel || '';
+    } else {
+      grp.style.display = 'none';
+      inp.value = '';
+    }
+
+    document.getElementById('editExpenseModal').style.display = 'flex';
+  }
+
+  function closeEditExpenseModal() {
+    document.getElementById('editExpenseModal').style.display = 'none';
+    document.getElementById('editCustomLabelGroup').style.display = 'none';
+    document.getElementById('editExpCustomLabel').value = '';
+    editingExpenseId = null;
+  }
+
+  async function saveEditExpense() {
+    if (!editingExpenseId) return;
+    const recipientName = document.getElementById('editExpRecipient').value.trim();
+    const amount        = parseFloat(document.getElementById('editExpAmount').value);
+    const date          = document.getElementById('editExpDate').value;
+    const category      = document.getElementById('editExpCategory').value;
+    const notes         = document.getElementById('editExpNotes').value.trim();
+    const customLabel   = document.getElementById('editExpCustomLabel').value.trim();
+
+    if (!recipientName) return alert('ادخل اسم المستلم');
+    if (!amount || amount <= 0) return alert('ادخل مبلغ صحيح');
+    if (!date) return alert('اختر التاريخ');
+
+    const cat = EXPENSE_CATEGORIES.find(c => c.value === category);
+    if (cat?.customLabel && !customLabel) return alert('من فضلك اكتب البيان');
+
+    const finalLabel = cat?.customLabel ? customLabel : (cat?.label || category);
+
+    const btn = document.getElementById('editExpSaveBtn');
+    btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+    try {
+      const expRef  = db.collection('expenses').doc(editingExpenseId);
+      const custRef = db.collection('custodians').doc(schoolId);
+      await db.runTransaction(async (tx) => {
+        const s = await tx.get(expRef);
+        const oldAmount = s.exists ? (s.data().amount || 0) : 0;
+        const old = s.exists ? s.data() : {};
+        if (old.linkedTransactionId && (amount !== oldAmount || category !== old.category)) {
+          throw new Error('ده استرداد مربوط بإيصال طالب — المبلغ والفئة ما بيتعدلوش. احذفه (بيرجع المبلغ للإيصال) وسجّله تاني.');
+        }
+        tx.update(expRef, {
+          recipientName, amount, date, category, notes,
+          categoryLabel: finalLabel,
+          customLabel:   cat?.customLabel ? customLabel : null,
+          editedBy: session.email,
+          editedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        const diff = oldAmount - amount; // لو المبلغ زاد الرصيد بينقص، ولو قل بيرجع
+        if (diff) tx.set(custRef, { schoolId, vaultBalance: firebase.firestore.FieldValue.increment(diff) }, { merge: true });
+      });
+      closeEditExpenseModal();
+      loadReport();
+    } catch (err) {
+      alert('خطأ في التعديل: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'حفظ التعديلات';
+    }
+  }
+</script>
+
+<!-- EDIT EXPENSE MODAL -->
+<div id="editExpenseModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:1rem">
+  <div style="background:white;border-radius:12px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;padding:1.5rem;direction:rtl;font-family:Cairo,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+      <h2 style="font-size:1.1rem;font-weight:800;color:var(--primary);margin:0">✏ تعديل المصروف</h2>
+      <button onclick="closeEditExpenseModal()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#999">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">اسم المستلم</label>
+        <input id="editExpRecipient" type="text" class="form-input form-input-ar" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">المبلغ (ج.م)</label>
+        <input id="editExpAmount" type="number" class="form-input" min="0" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">التاريخ</label>
+        <input id="editExpDate" type="date" class="form-input" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">المقابل</label>
+        <select id="editExpCategory" class="form-select" onchange="onExpCategoryChange('editExpCategory','editCustomLabelGroup')">
+          <option value="">— اختر —</option>
+        </select>
+      </div>
+      <!-- حقل البيان للتعديل -->
+      <div id="editCustomLabelGroup" style="grid-column:1/-1;display:none;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">البيان <span style="color:red">*</span></label>
+        <input id="editExpCustomLabel" type="text" class="form-input form-input-ar" placeholder="اكتب البيان هنا..." />
+      </div>
+      <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">ملاحظات</label>
+        <textarea id="editExpNotes" class="form-textarea" rows="2"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;margin-top:1.25rem">
+      <button id="editExpSaveBtn" onclick="saveEditExpense()" class="btn btn-primary" style="flex:1">حفظ التعديلات</button>
+      <button onclick="closeEditExpenseModal()" class="btn btn-secondary">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>تعديل بيانات الطلاب</title>
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    /* ── حالات الصفحة ── */
+    #searchSection   { }
+    #studentProfile  { display:none; }
+    #loadingOverlay  { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; align-items:center; justify-content:center; }
+
+    /* ── بطاقة البحث ── */
+    .search-hero {
+      background: linear-gradient(135deg, var(--primary), var(--secondary, #4a6fa5));
+      border-radius: var(--radius);
+      padding: 2rem 2rem 1.5rem;
+      color: #fff;
+      margin-bottom: 1.25rem;
+    }
+    .search-hero h2 { font-size:1.3rem; font-weight:800; margin:0 0 .25rem; }
+    .search-hero p  { font-size:.85rem; opacity:.8; margin:0 0 1.2rem; }
+    .search-input-wrap { display:flex; gap:.6rem; }
+    .search-input-wrap input {
+      flex:1; padding:.65rem 1rem; border:none; border-radius:8px;
+      font-size:1rem; font-family:inherit; outline:none; background:#fff;
+      color:#1a1a1a;
+    }
+    .search-input-wrap button {
+      padding:.65rem 1.4rem; border:none; border-radius:8px;
+      background:#fff; color:var(--primary); font-weight:800;
+      font-size:.95rem; cursor:pointer; font-family:inherit;
+      transition:opacity .2s;
+    }
+    .search-input-wrap button:hover { opacity:.85; }
+
+    /* ── نتائج البحث ── */
+    .results-grid {
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:.85rem;
+    }
+    .result-card {
+      background:var(--card-bg,#fff); border:2px solid var(--border,#e5e7eb);
+      border-radius:10px; padding:1rem 1.2rem; cursor:pointer;
+      transition:border-color .2s, box-shadow .2s; display:flex; align-items:center; gap:.9rem;
+    }
+    .result-card:hover { border-color:var(--primary); box-shadow:0 4px 16px rgba(0,0,0,.1); }
+    .result-avatar {
+      width:44px; height:44px; border-radius:50%; background:var(--accent,#e8ecf5);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+      font-weight:800; font-size:1.1rem; color:var(--primary);
+    }
+    .result-info { flex:1; min-width:0; }
+    .result-name  { font-weight:800; font-size:.95rem; color:var(--text-main,#1a1a1a); }
+    .result-meta  { font-size:.78rem; color:var(--text-light,#888); margin-top:2px; }
+    .result-badge {
+      font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:20px;
+      background:var(--accent,#e8ecf5); color:var(--primary);
+    }
+
+    /* ── بروفايل الطالب ── */
+    .profile-header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary, #4a6fa5));
+      border-radius: var(--radius); padding:1.5rem 1.75rem;
+      display:flex; align-items:center; gap:1.2rem; margin-bottom:1.1rem; color:#fff;
+    }
+    .profile-avatar-lg {
+      width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.8rem; font-weight:900; flex-shrink:0;
+    }
+    .profile-info h2   { font-size:1.3rem; font-weight:900; margin:0 0 .2rem; }
+    .profile-info span { font-size:.83rem; opacity:.8; }
+    .profile-actions   { margin-right:auto; display:flex; gap:.6rem; flex-wrap:wrap; }
+    .btn-back {
+      background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.35);
+      padding:.5rem 1.1rem; border-radius:8px; font-size:.85rem; font-weight:700;
+      cursor:pointer; font-family:inherit; transition:background .2s;
+    }
+    .btn-back:hover { background:rgba(255,255,255,.35); }
+
+    /* ── تابز التعديل ── */
+    .edit-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .edit-tab  {
+      padding:.5rem 1.1rem; border-radius:8px; font-size:.85rem; font-weight:700;
+      cursor:pointer; font-family:inherit; border:2px solid var(--border,#e5e7eb);
+      background:var(--card-bg,#fff); color:var(--text-light,#888);
+      transition:all .2s;
+    }
+    .edit-tab.active {
+      border-color:var(--primary); background:var(--primary); color:#fff;
+    }
+
+    /* ── بانل التعديل ── */
+    .edit-panel { display:none; }
+    .edit-panel.active { display:block; }
+
+    /* ── شبكة الحقول ── */
+    .fields-grid {
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr));
+      gap:1rem;
+    }
+    .field-group { display:flex; flex-direction:column; gap:5px; }
+    .field-label { font-size:.82rem; font-weight:700; color:#333; }
+    .field-label span { color:#e74c3c; }
+
+    /* ── جدول المعاملات ── */
+    .tx-row {
+      background:var(--card-bg,#fff); border:1px solid var(--border,#e5e7eb);
+      border-radius:10px; padding:1rem; margin-bottom:.75rem;
+      transition:border-color .2s;
+    }
+    .tx-row:hover { border-color:var(--primary); }
+    .tx-row-header {
+      display:flex; align-items:center; gap:.7rem; margin-bottom:.75rem; flex-wrap:wrap;
+    }
+    .tx-row-num {
+      width:26px; height:26px; border-radius:50%; background:var(--primary);
+      color:#fff; display:flex; align-items:center; justify-content:center;
+      font-size:.75rem; font-weight:800; flex-shrink:0;
+    }
+    .tx-row-title { font-weight:700; font-size:.9rem; flex:1; }
+    .tx-row-amount { font-weight:900; color:var(--primary); font-size:1rem; }
+    .tx-row-date   { font-size:.78rem; color:var(--text-light,#888); }
+    .tx-fields     { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:.75rem; }
+    /* شئون الطلاب: عرض فقط للمعاملات والمديونيات (الصلاحيات في firestore.rules) */
+    body.money-readonly .tx-row button { display:none !important; }
+    body.money-readonly .tx-row input, body.money-readonly .tx-row select { pointer-events:none; background:#f5f5f5; }
+
+    /* ── إشعارات ── */
+    .toast {
+      position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%) translateY(80px);
+      background:#1a1a1a; color:#fff; padding:.75rem 1.5rem; border-radius:10px;
+      font-size:.88rem; font-weight:700; z-index:9998; transition:transform .3s;
+      white-space:nowrap; max-width:90vw;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.success { background:#1b5e20; }
+    .toast.error   { background:#c0392b; }
+
+    /* ── خط فاصل للأقساط ── */
+    .installment-item {
+      background:var(--accent,#e8ecf5); border-radius:8px; padding:.9rem 1rem;
+      margin-bottom:.6rem;
+    }
+    .installment-item .inst-header {
+      display:flex; align-items:center; gap:.6rem; margin-bottom:.6rem;
+    }
+    .inst-badge {
+      background:var(--primary); color:#fff; font-size:.72rem; font-weight:800;
+      padding:2px 9px; border-radius:20px;
+    }
+
+    /* ── empty state ── */
+    .no-tx {
+      text-align:center; padding:2.5rem 1rem; color:var(--text-light,#aaa);
+    }
+    .no-tx svg { opacity:.3; margin-bottom:.5rem; }
+
+    /* ── تأكيد الحذف ── */
+    #confirmModal {
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,.55);
+      z-index:10000; align-items:center; justify-content:center; padding:1rem;
+    }
+    #confirmModal .modal-box {
+      background:#fff; border-radius:14px; width:100%; max-width:420px;
+      padding:1.75rem; direction:rtl; font-family:inherit;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:14px;padding:1.5rem 2rem;text-align:center">
+    <div class="loading-spinner" style="margin:0 auto .75rem;"></div>
+    <div id="loadingMsg" style="font-weight:700;color:var(--primary)">جاري التحميل...</div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div id="confirmModal">
+  <div class="modal-box">
+    <h3 style="margin:0 0 .75rem;color:#c0392b;font-size:1.05rem">⚠️ تأكيد الحذف</h3>
+    <p id="confirmMsg" style="margin:0 0 1.25rem;font-size:.9rem;color:#444;line-height:1.6"></p>
+    <div style="display:flex;gap:.6rem">
+      <button id="confirmYesBtn" class="btn btn-primary" style="flex:1;background:#c0392b;border-color:#c0392b">نعم، احذف</button>
+      <button onclick="closeConfirm()" class="btn btn-secondary" style="flex:1">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <div class="page-content">
+
+      <!-- ══════════════════════════════════════
+           قسم البحث
+      ══════════════════════════════════════ -->
+      <div id="searchSection">
+
+        <div class="search-hero animate-in">
+          <h2>✏️ تعديل بيانات الطلاب</h2>
+          <p>ابحث عن أي طالب وعدّل اسمه أو صفه أو أي معاملة مالية خاصة به</p>
+          <div class="search-input-wrap">
+            <input type="text" id="searchInput" placeholder="اكتب اسم الطالب أو جزء منه..."
+              onkeydown="if(event.key==='Enter') searchStudents()" />
+            <button onclick="searchStudents()">🔍 بحث</button>
+          </div>
+        </div>
+
+        <div id="searchAlert" style="display:none" class="alert alert-error animate-in"></div>
+
+        <div id="resultsArea"></div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           بروفايل الطالب + التعديل
+      ══════════════════════════════════════ -->
+      <div id="studentProfile">
+
+        <!-- هيدر الطالب -->
+        <div class="profile-header animate-in">
+          <div class="profile-avatar-lg" id="profileAvatar">؟</div>
+          <div class="profile-info">
+            <h2 id="profileName">—</h2>
+            <span id="profileMeta">—</span>
+          </div>
+          <div class="profile-actions">
+            <button class="btn-back" onclick="backToSearch()">← رجوع للبحث</button>
+          </div>
+        </div>
+
+        <!-- تابز -->
+        <div class="edit-tabs animate-in">
+          <button class="edit-tab active" onclick="switchTab('info', this)">📋 البيانات الأساسية</button>
+          <button class="edit-tab" onclick="switchTab('transactions', this)">💰 المعاملات المالية</button>
+          <button class="edit-tab" onclick="switchTab('debts', this)">📌 المديونيات</button>
+        </div>
+
+        <!-- ────── بانل 1: البيانات الأساسية ────── -->
+        <div id="panelInfo" class="edit-panel active">
+          <div class="card animate-in">
+            <div class="card-header">
+              <span class="card-title">البيانات الأساسية</span>
+              <span class="badge badge-primary" id="infoStudentCount"></span>
+            </div>
+            <div style="padding:1.25rem">
+              <div id="infoAlert" style="display:none;background:#fdecea;color:#c0392b;border:1px solid #f5c6cb;border-radius:6px;padding:.6rem .9rem;font-size:.85rem;margin-bottom:1rem"></div>
+
+              <!-- بيانات اول معاملة كمرجع للاسم / المرحلة / الصف -->
+              <div class="fields-grid" id="infoFields">
+                <!-- يتبنى بالجافاسكريبت -->
+              </div>
+
+              <div style="margin-top:1.25rem;display:flex;gap:.6rem;flex-wrap:wrap">
+                <button class="btn btn-primary" onclick="saveBasicInfo()">💾 حفظ التعديلات</button>
+                <div style="font-size:.78rem;color:var(--text-light,#888);align-self:center">
+                  التعديل سيُحدَّث على كل معاملات الطالب
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ────── بانل 2: المعاملات المالية ────── -->
+        <div id="panelTransactions" class="edit-panel">
+          <div class="card animate-in">
+            <div class="card-header">
+              <span class="card-title">المعاملات المالية</span>
+              <span class="badge badge-primary" id="txCount">0</span>
+            </div>
+            <div style="padding:1.25rem" id="txListWrap">
+              <!-- يتبنى بالجافاسكريبت -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ────── بانل 3: المديونيات ────── -->
+        <div id="panelDebts" class="edit-panel">
+          <div class="card animate-in">
+            <div class="card-header">
+              <span class="card-title">المديونيات</span>
+              <span class="badge badge-primary" id="debtCount">0</span>
+            </div>
+            <div style="padding:1.25rem" id="debtListWrap">
+              <!-- يتبنى بالجافاسكريبت -->
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /studentProfile -->
+    </div><!-- /page-content -->
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<script src="mock-firebase.js?v=2"></script>
+<script src="firebase-config.js?v=3.9"></script>
+<script src="layout.js?v=2.6"></script>
+<script>
+  renderLayout('edit-student', 'تعديل بيانات الطلاب');
+  const session  = SESSION.get();
+  // شئون الطلاب يقدر يعدل الاسم/الصف بس — المبالغ والحذف للمحاسب فقط
+  const MONEY_READONLY = !!session && SESSION.isShu2on() && !SESSION.isAdmin();
+  if (MONEY_READONLY) document.body.classList.add('money-readonly');
+  function moneyBlocked() {
+    if (!MONEY_READONLY) return false;
+    alert('تعديل وحذف المعاملات والمديونيات متاح للمحاسب فقط');
+    return true;
+  }
+
+  // ── حماية: لو الـ session مش موجودة أو schoolId فاضي → وقف هنا
+  if (!session || !session.schoolId) {
+    document.querySelector('.page-content').innerHTML =
+      `<div class="card" style="padding:2rem;text-align:center;color:#c0392b">
+         <div style="font-size:2rem;margin-bottom:.5rem">⚠️</div>
+         <div style="font-weight:800;font-size:1.05rem">انتهت الجلسة أو غير مصرح</div>
+         <div style="font-size:.85rem;margin-top:.5rem;color:#888">سيتم تحويلك لصفحة الدخول...</div>
+       </div>`;
+    setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+    throw new Error('No valid session');
+  }
+
+  const schoolId = session.schoolId;
+
+  /* ════════════════════════════════════════
+     الحالة العامة
+  ════════════════════════════════════════ */
+  let currentStudentTx      = [];   // كل معاملات الطالب المختار
+  let currentStudentDebts   = [];   // كل مديونياته
+  let currentStudentName    = '';   // الاسم الكنوني (قبل تعديل)
+  let currentStudentGrade   = '';
+  let currentStudentAffairs = null; // بيانات شئون الطلاب
+
+  /* ════════════════════════════════════════
+     Helpers
+  ════════════════════════════════════════ */
+  function showLoading(msg = 'جاري التحميل...') {
+    document.getElementById('loadingMsg').textContent = msg;
+    document.getElementById('loadingOverlay').style.display = 'flex';
+  }
+  function hideLoading() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => { t.classList.remove('show'); }, 3000);
+  }
+
+  function avatarLetter(name) {
+    const parts = (name || '?').trim().split(' ');
+    return parts[0]?.[0] || '؟';
+  }
+
+  function getStageName(stageId) {
+    const map = {
+      pre_kg:'Pre-KG', kg:'KG', grade:'Grade', prep:'Prep', secondary:'الثانوي',
+      international:'American Section', semi_international:'Semi-International'
+    };
+    return map[stageId] || stageId || '—';
+  }
+
+  function getAllGrades() {
+    const grades = [];
+    const sid = SESSION.get()?.schoolId;
+    const stages = (typeof getSchoolStages === 'function') ? getSchoolStages(sid) : STAGES;
+    Object.values(stages || {}).forEach(st => grades.push(...(st.grades || [])));
+    return [...new Set(grades)];
+  }
+
+  function stageForGrade(grade, preferStage) {
+    const sid = SESSION.get()?.schoolId;
+    const stages = (typeof getSchoolStages === 'function') ? getSchoolStages(sid) : STAGES;
+    // كارديف: نفس الصف موجود في International و Semi — نحافظ على مرحلة الطالب الحالية لو فيها الصف
+    if (preferStage && stages?.[preferStage]?.grades?.includes(grade)) return preferStage;
+    for (const [id, st] of Object.entries(stages || {})) {
+      if (st.grades && st.grades.includes(grade)) return id;
+    }
+    return '';
+  }
+
+  /* ════════════════════════════════════════
+     البحث
+  ════════════════════════════════════════ */
+  async function searchStudents() {
+    const q = document.getElementById('searchInput').value.trim();
+    if (!q || q.length < 2) {
+      showAlert('searchAlert', 'اكتب على الأقل حرفين للبحث');
+      return;
+    }
+
+    // تأكيد وجود schoolId قبل أي query
+    if (!schoolId) {
+      showAlert('searchAlert', '❌ لم يتم التعرف على المدرسة — سجّل دخول مرة أخرى');
+      return;
+    }
+
+    hideAlert('searchAlert');
+    showLoading('جاري البحث...');
+
+    try {
+      const snap = await db.collection('transactions')
+        .where('schoolId', '==', schoolId)
+        .get();
+
+      // فلترة على جانب العميل (Firestore ملوش full-text search)
+      const norm = q.trim().replace(/\s+/g,' ').toLowerCase()
+        .replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+
+      const studentMap = {};
+      snap.forEach(doc => {
+        const d = doc.data();
+        const nameNorm = (d.studentName||'').toLowerCase()
+          .replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+        if (!nameNorm.includes(norm)) return;
+        const key = nameNorm;
+        if (!studentMap[key]) {
+          studentMap[key] = {
+            name: d.studentName,
+            grade: d.grade || '—',
+            stage: d.stage || '',
+            stageName: d.stageName || getStageName(d.stage),
+            count: 0,
+            total: 0,
+          };
+        }
+        studentMap[key].count++;
+        studentMap[key].total += (d.amount || 0);
+        // نأخذ أحدث بيانات
+        studentMap[key].grade     = d.grade || studentMap[key].grade;
+        studentMap[key].stage     = d.stage || studentMap[key].stage;
+        studentMap[key].stageName = d.stageName || studentMap[key].stageName;
+      });
+
+      const results = Object.values(studentMap);
+
+      if (results.length === 0 && snap.empty) {
+        showAlert('searchAlert',
+          `⚠️ لا توجد بيانات للمدرسة (${schoolId}) — تأكد من تسجيل الدخول بالحساب الصحيح`);
+        document.getElementById('resultsArea').innerHTML = '';
+        return;
+      }
+
+      renderSearchResults(results);
+    } catch(e) {
+      showAlert('searchAlert', 'خطأ في البحث: ' + e.message);
+      console.error('searchStudents error:', e);
+    } finally {
+      hideLoading();
+    }
+  }
+
+  function renderSearchResults(students) {
+    const area = document.getElementById('resultsArea');
+    if (students.length === 0) {
+      area.innerHTML = `<div class="card animate-in" style="padding:2rem;text-align:center;color:var(--text-light)">
+        <div style="font-size:2rem;margin-bottom:.5rem">🔍</div>
+        <div style="font-weight:700">لم يُعثر على طالب بهذا الاسم</div>
+        <div style="font-size:.83rem;margin-top:.3rem">تأكد من الهجاء أو جرب جزءاً من الاسم</div>
+      </div>`;
+      return;
+    }
+
+    const grid = students.map((s, i) => `
+      <div class="result-card" onclick="loadStudent('${encodeURIComponent(s.name)}')">
+        <div class="result-avatar">${avatarLetter(s.name)}</div>
+        <div class="result-info">
+          <div class="result-name">${s.name}</div>
+          <div class="result-meta">${s.stageName || s.stage || '—'}  •  ${s.grade}</div>
+          <div class="result-meta" style="margin-top:3px">
+            ${s.count} معاملة  •  ${formatCurrency(s.total)}
+          </div>
+        </div>
+        <div class="result-badge">${s.stageName || s.grade}</div>
+      </div>
+    `).join('');
+
+    area.innerHTML = `
+      <div style="font-size:.83rem;font-weight:700;color:var(--text-light);margin-bottom:.6rem">
+        تم العثور على ${students.length} طالب
+      </div>
+      <div class="results-grid animate-in">${grid}</div>`;
+  }
+
+  /* ════════════════════════════════════════
+     تحميل بيانات طالب
+  ════════════════════════════════════════ */
+  async function loadStudent(encodedName) {
+    const name = decodeURIComponent(encodedName);
+    showLoading('جاري تحميل بيانات الطالب...');
+    try {
+      const [txSnap, debtSnap, affairsSnap] = await Promise.all([
+        db.collection('transactions')
+          .where('schoolId','==', schoolId)
+          .where('studentName','==', name)
+          .orderBy('date','asc')
+          .get(),
+        db.collection('debts')
+          .where('schoolId','==', schoolId)
+          .where('studentName','==', name)
+          .get(),
+        db.collection('studentAffairs')
+          .where('schoolId','==', schoolId)
+          .where('studentName','==', name)
+          .limit(1)
+          .get()
+      ]);
+
+      currentStudentTx      = txSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      currentStudentDebts   = debtSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      currentStudentName    = name;
+      currentStudentGrade   = currentStudentTx[0]?.grade || '';
+      currentStudentAffairs = affairsSnap.empty
+        ? null
+        : { id: affairsSnap.docs[0].id, ...affairsSnap.docs[0].data() };
+
+      showProfile();
+    } catch(e) {
+      showToast('خطأ في التحميل: ' + e.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  }
+
+  /* ════════════════════════════════════════
+     عرض البروفايل
+  ════════════════════════════════════════ */
+  function showProfile() {
+    document.getElementById('searchSection').style.display   = 'none';
+    document.getElementById('studentProfile').style.display = 'block';
+
+    const s = currentStudentTx[0] || {};
+    document.getElementById('profileAvatar').textContent = avatarLetter(currentStudentName);
+    document.getElementById('profileName').textContent   = currentStudentName;
+    document.getElementById('profileMeta').textContent   =
+      `${s.stageName || getStageName(s.stage) || '—'}  •  ${s.grade || '—'}  •  ${currentStudentTx.length} معاملة`;
+
+    buildInfoPanel();
+    buildTxPanel();
+    buildDebtPanel();
+
+    // افتح أول تاب
+    switchTab('info', document.querySelector('.edit-tab'));
+  }
+
+  function backToSearch() {
+    document.getElementById('studentProfile').style.display = 'none';
+    document.getElementById('searchSection').style.display  = 'block';
+  }
+
+  /* ════════════════════════════════════════
+     تاب switch
+  ════════════════════════════════════════ */
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.edit-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.edit-panel').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('panel' + tabId.charAt(0).toUpperCase() + tabId.slice(1))
+            .classList.add('active');
+  }
+
+  /* ════════════════════════════════════════
+     بانل 1: البيانات الأساسية
+  ════════════════════════════════════════ */
+  /* ── helpers ── */
+  function selOpts(list, val) {
+    return list.map(v => `<option value="${v}" ${v===val?'selected':''}>${v}</option>`).join('');
+  }
+  function gradeOpts(val) {
+    return `
+      <optgroup label="ما قبل المدرسة">
+        <option value="Pre-KG" ${val==='Pre-KG'?'selected':''}>Pre-KG</option>
+        <option value="KG1"    ${val==='KG1'?'selected':''}>KG 1</option>
+        <option value="KG2"    ${val==='KG2'?'selected':''}>KG 2</option>
+      </optgroup>
+      <optgroup label="الابتدائية">
+        <option value="Grade 1" ${val==='Grade 1'?'selected':''}>Grade 1</option>
+        <option value="Grade 2" ${val==='Grade 2'?'selected':''}>Grade 2</option>
+        <option value="Grade 3" ${val==='Grade 3'?'selected':''}>Grade 3</option>
+        <option value="Grade 4" ${val==='Grade 4'?'selected':''}>Grade 4</option>
+        <option value="Grade 5" ${val==='Grade 5'?'selected':''}>Grade 5</option>
+        <option value="Grade 6" ${val==='Grade 6'?'selected':''}>Grade 6</option>
+      </optgroup>
+      <optgroup label="الإعدادية">
+        <option value="Prep 1" ${val==='Prep 1'?'selected':''}>Prep 1</option>
+        <option value="Prep 2" ${val==='Prep 2'?'selected':''}>Prep 2</option>
+        <option value="Prep 3" ${val==='Prep 3'?'selected':''}>Prep 3</option>
+      </optgroup>
+      ${(SESSION.get()?.schoolId === 'bristol') ? `
+      <optgroup label="الثانوي">
+        <option value="أولى ثانوي" ${val==='أولى ثانوي'?'selected':''}>أولى ثانوي</option>
+      </optgroup>` : ''}`;
+  }
+
+  function buildInfoPanel() {
+    const tx = currentStudentTx[0] || {};
+    const a  = currentStudentAffairs || {};
+
+    const name       = a.studentName    || tx.studentName || currentStudentName;
+    const nameEn     = a.studentNameEn  || '';
+    const nid        = a.studentNid     || '';
+    const gender     = a.gender         || tx.gender || '';
+    const nat        = a.nationality    || '';
+    const religion   = a.religion       || '';
+    const birth      = a.birthDate      || '';
+    const grade      = a.grade          || tx.grade || '';
+    const classroom  = a.classroom      || tx.classroom || '';
+    const secondLang = a.secondLang     || '';
+    const fatherName   = a.fatherName   || tx.fatherName || '';
+    const fatherNameEn = a.fatherNameEn || '';
+    const fatherNid    = a.fatherNid    || '';
+    const fatherPhone  = a.fatherPhone  || tx.fatherPhone || '';
+    const fatherJob    = a.fatherJob    || '';
+    const address      = a.address      || '';
+    const motherName   = a.motherName   || '';
+    const motherNameEn = a.motherNameEn || '';
+    const motherNid    = a.motherNid    || '';
+    const motherPhone  = a.motherPhone  || '';
+    const motherJob    = a.motherJob    || '';
+
+    const noAffairs = !currentStudentAffairs;
+
+    document.getElementById('infoFields').innerHTML = `
+      ${noAffairs ? `<div style="grid-column:1/-1;background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:.7rem 1rem;font-size:.82rem;color:#795548;font-weight:700">
+        ⚠️ هذا الطالب ليس له سجل في شئون الطلاب — ستُنشأ بياناته عند الحفظ
+      </div>` : ''}
+
+      <div style="grid-column:1/-1;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--primary);border-bottom:2px solid var(--primary-light);padding-bottom:.4rem;margin-bottom:.25rem">بيانات الطالب</div>
+
+      <div class="field-group" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="field-group">
+          <label class="field-label">اسم الطالب (عربي) <span>*</span></label>
+          <input id="infoName" type="text" class="form-input form-input-ar" value="${name}" placeholder="الاسم رباعياً بالعربي" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">اسم الطالب (إنجليزي)</label>
+          <input id="infoNameEn" type="text" class="form-input" value="${nameEn}" placeholder="Full Name in English" style="direction:ltr;text-align:left" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">الرقم القومي للطالب</label>
+        <input id="infoNid" type="text" class="form-input" value="${nid}" placeholder="14 رقم" maxlength="14" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">النوع</label>
+        <select id="infoGender" class="form-input">
+          <option value="">-- اختر --</option>
+          ${selOpts(['ذكر','أنثى'], gender)}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">الجنسية</label>
+        <select id="infoNationality" class="form-input">
+          <option value="">-- اختر --</option>
+          ${selOpts(['مصرية','سعودية','إماراتية','كويتية','أردنية','سورية','لبنانية','فلسطينية','يمنية','سودانية','ليبية','تونسية','جزائرية','مغربية','عراقية','أخرى'], nat)}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">الديانة</label>
+        <select id="infoReligion" class="form-input">
+          <option value="">-- اختر --</option>
+          ${selOpts(['مسلم','مسيحي','أخرى'], religion)}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">تاريخ الميلاد</label>
+        <input id="infoBirth" type="date" class="form-input" value="${birth}" onchange="calcInfoAge()" />
+        <div id="infoAgeDisplay" style="font-size:.78rem;color:var(--text-light);margin-top:.25rem;font-weight:600"></div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">الصف <span>*</span></label>
+        <select id="infoGrade" class="form-input">
+          <option value="">-- اختر الصف --</option>
+          ${gradeOpts(grade)}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">اللغة الثانية</label>
+        <select id="infoSecondLang" class="form-input">
+          <option value="">-- اختر --</option>
+          ${selOpts(['فرنسي','ألماني'], secondLang)}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">الفصل</label>
+        <input id="infoClassroom" type="text" class="form-input" value="${classroom}" placeholder="مثال: 3B" />
+      </div>
+
+      <div style="grid-column:1/-1;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--primary);border-bottom:2px solid var(--primary-light);padding-bottom:.4rem;margin-bottom:.25rem;margin-top:.5rem">بيانات الأب</div>
+
+      <div class="field-group">
+        <label class="field-label">اسم الأب (عربي)</label>
+        <input id="infoFatherName" type="text" class="form-input form-input-ar" value="${fatherName}" placeholder="الاسم كاملاً بالعربي" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">اسم الأب (إنجليزي)</label>
+        <input id="infoFatherNameEn" type="text" class="form-input" value="${fatherNameEn}" placeholder="Full Name in English" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">الرقم القومي للأب</label>
+        <input id="infoFatherNid" type="text" class="form-input" value="${fatherNid}" placeholder="14 رقم" maxlength="14" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">تليفون الأب</label>
+        <input id="infoFatherPhone" type="tel" class="form-input" value="${fatherPhone}" placeholder="01XXXXXXXXX" maxlength="11" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">وظيفة الأب</label>
+        <input id="infoFatherJob" type="text" class="form-input form-input-ar" value="${fatherJob}" placeholder="مثال: مهندس، طبيب..." />
+      </div>
+      <div class="field-group">
+        <label class="field-label">العنوان</label>
+        <input id="infoAddress" type="text" class="form-input form-input-ar" value="${address}" placeholder="العنوان بالتفصيل" />
+      </div>
+
+      <div style="grid-column:1/-1;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--primary);border-bottom:2px solid var(--primary-light);padding-bottom:.4rem;margin-bottom:.25rem;margin-top:.5rem">بيانات الأم</div>
+
+      <div class="field-group">
+        <label class="field-label">اسم الأم (عربي)</label>
+        <input id="infoMotherName" type="text" class="form-input form-input-ar" value="${motherName}" placeholder="الاسم كاملاً بالعربي" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">اسم الأم (إنجليزي)</label>
+        <input id="infoMotherNameEn" type="text" class="form-input" value="${motherNameEn}" placeholder="Full Name in English" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">الرقم القومي للأم</label>
+        <input id="infoMotherNid" type="text" class="form-input" value="${motherNid}" placeholder="14 رقم" maxlength="14" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">تليفون الأم</label>
+        <input id="infoMotherPhone" type="tel" class="form-input" value="${motherPhone}" placeholder="01XXXXXXXXX" maxlength="11" style="direction:ltr;text-align:left" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">وظيفة الأم</label>
+        <input id="infoMotherJob" type="text" class="form-input form-input-ar" value="${motherJob}" placeholder="مثال: ربة منزل، معلمة..." />
+      </div>
+    `;
+
+    document.getElementById('infoStudentCount').textContent = currentStudentTx.length + ' معاملة';
+    if (birth) calcInfoAge();
+  }
+
+  function calcInfoAge() {
+    const val = document.getElementById('infoBirth')?.value;
+    if (!val) return;
+    const birth = new Date(val);
+    const yearStart = parseInt(String(ACADEMIC_YEAR).split('/')[0], 10) || new Date().getFullYear();
+    const ref   = new Date(yearStart, 9, 1); // 1 أكتوبر من بداية السنة الدراسية
+    let yrs = ref.getFullYear() - birth.getFullYear();
+    let mos = ref.getMonth()    - birth.getMonth();
+    if (mos < 0) { yrs--; mos += 12; }
+    const el = document.getElementById('infoAgeDisplay');
+    if (el) el.textContent = `العمر: ${yrs} سنة و ${mos} شهر (في أكتوبر ${yearStart})`;
+  }
+
+  function autoFillStage() {}
+
+  async function saveBasicInfo() {
+    const newName       = document.getElementById('infoName')?.value.trim()        || '';
+    const newNameEn     = document.getElementById('infoNameEn')?.value.trim()      || '';
+    const newNid        = document.getElementById('infoNid')?.value.trim()         || '';
+    const newGender     = document.getElementById('infoGender')?.value             || '';
+    const newNat        = document.getElementById('infoNationality')?.value        || '';
+    const newReligion   = document.getElementById('infoReligion')?.value           || '';
+    const newBirth      = document.getElementById('infoBirth')?.value              || '';
+    const newGrade      = document.getElementById('infoGrade')?.value              || '';
+    const newSecondLang = document.getElementById('infoSecondLang')?.value         || '';
+    const newClassroom  = document.getElementById('infoClassroom')?.value.trim()   || '';
+    const newFatherName   = document.getElementById('infoFatherName')?.value.trim()   || '';
+    const newFatherNameEn = document.getElementById('infoFatherNameEn')?.value.trim() || '';
+    const newFatherNid    = document.getElementById('infoFatherNid')?.value.trim()    || '';
+    const newFatherPhone  = document.getElementById('infoFatherPhone')?.value.trim()  || '';
+    const newFatherJob    = document.getElementById('infoFatherJob')?.value.trim()    || '';
+    const newAddress      = document.getElementById('infoAddress')?.value.trim()      || '';
+    const newMotherName   = document.getElementById('infoMotherName')?.value.trim()   || '';
+    const newMotherNameEn = document.getElementById('infoMotherNameEn')?.value.trim() || '';
+    const newMotherNid    = document.getElementById('infoMotherNid')?.value.trim()    || '';
+    const newMotherPhone  = document.getElementById('infoMotherPhone')?.value.trim()  || '';
+    const newMotherJob    = document.getElementById('infoMotherJob')?.value.trim()    || '';
+
+    if (!newName) { showInfoAlert('اسم الطالب مطلوب'); return; }
+
+    let ageYears = 0, ageMonths = 0;
+    if (newBirth) {
+      const birth = new Date(newBirth);
+      const ref   = new Date(2026, 9, 1);
+      ageYears  = ref.getFullYear() - birth.getFullYear();
+      ageMonths = ref.getMonth()    - birth.getMonth();
+      if (ageMonths < 0) { ageYears--; ageMonths += 12; }
+    }
+
+    const curTxStage   = (currentStudentTx.find(t => (t.academicYear || getAcademicYear(t.date)) === ACADEMIC_YEAR) || currentStudentTx[0])?.stage;
+    const newStage     = stageForGrade(newGrade, curTxStage);
+    const newStageName = getStageName(newStage);
+
+    showLoading('جاري حفظ البيانات...');
+    try {
+      const batch = db.batch();
+
+      const affairsData = {
+        schoolId, studentName: newName, studentNameEn: newNameEn,
+        studentNid: newNid, gender: newGender, nationality: newNat,
+        religion: newReligion, birthDate: newBirth, ageYears, ageMonths,
+        grade: newGrade, secondLang: newSecondLang, classroom: newClassroom,
+        fatherName: newFatherName, fatherNameEn: newFatherNameEn,
+        fatherNid: newFatherNid, fatherPhone: newFatherPhone, fatherJob: newFatherJob,
+        address: newAddress,
+        motherName: newMotherName, motherNameEn: newMotherNameEn,
+        motherNid: newMotherNid, motherPhone: newMotherPhone, motherJob: newMotherJob,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      };
+
+      if (currentStudentAffairs) {
+        batch.update(db.collection('studentAffairs').doc(currentStudentAffairs.id), affairsData);
+      } else {
+        affairsData.status = 'active';
+        affairsData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        batch.set(db.collection('studentAffairs').doc(), affairsData);
+      }
+
+      currentStudentTx.forEach(tx => {
+        const ref = db.collection('transactions').doc(tx.id);
+        const upd = {};
+        // الاسم يتغير في كل السنين — الصف والمرحلة في إيصالات السنة الحالية بس (السنين اللي فاتت كان في صف تاني)
+        const isCurrentYear = (tx.academicYear || getAcademicYear(tx.date)) === ACADEMIC_YEAR;
+        if (newName  !== tx.studentName) upd.studentName = newName;
+        if (isCurrentYear && newGrade !== tx.grade) upd.grade = newGrade;
+        if (isCurrentYear && newStage && newStage !== tx.stage) { upd.stage = newStage; upd.stageName = newStageName; }
+        if (Object.keys(upd).length) { upd.updatedAt = firebase.firestore.FieldValue.serverTimestamp(); batch.update(ref, upd); }
+      });
+
+      currentStudentDebts.forEach(d => {
+        const ref = db.collection('debts').doc(d.id);
+        const upd = {};
+        const isCurrentYear = (d.academicYear || getAcademicYear(d.date)) === ACADEMIC_YEAR;
+        if (newName  !== d.studentName) upd.studentName = newName;
+        if (isCurrentYear && newGrade !== d.grade) upd.grade = newGrade;
+        if (Object.keys(upd).length) { upd.updatedAt = firebase.firestore.FieldValue.serverTimestamp(); batch.update(ref, upd); }
+      });
+
+      await batch.commit();
+
+      currentStudentAffairs = { ...(currentStudentAffairs || {}), ...affairsData };
+      currentStudentTx    = currentStudentTx.map(tx => ((tx.academicYear || getAcademicYear(tx.date)) === ACADEMIC_YEAR)
+        ? ({ ...tx, studentName: newName, grade: newGrade, stage: newStage || tx.stage, stageName: newStage ? newStageName : tx.stageName })
+        : ({ ...tx, studentName: newName }));
+      currentStudentDebts = currentStudentDebts.map(d  => ({ ...d,  studentName: newName, grade: newGrade }));
+      currentStudentName  = newName;
+      currentStudentGrade = newGrade;
+
+      document.getElementById('profileAvatar').textContent = avatarLetter(newName);
+      document.getElementById('profileName').textContent   = newName;
+      document.getElementById('profileMeta').textContent   =
+        `${newStageName || newGrade}  •  ${newGrade}  •  ${currentStudentTx.length} معاملة`;
+
+      showToast('✅ تم حفظ بيانات الطالب بنجاح');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('تعديل بيانات طالب', newName, { type: 'student_edit', url: 'edit-student.html' });
+      }
+      hideInfoAlert();
+    } catch(e) {
+      showInfoAlert('خطأ في الحفظ: ' + e.message);
+      console.error(e);
+    } finally {
+      hideLoading();
+    }
+  }
+
+  function showInfoAlert(msg) {
+    const el = document.getElementById('infoAlert');
+    el.textContent = msg; el.style.display = 'block';
+  }
+  function hideInfoAlert() {
+    document.getElementById('infoAlert').style.display = 'none';
+  }
+
+  /* ════════════════════════════════════════
+     بانل 2: المعاملات المالية
+  ════════════════════════════════════════ */
+  function buildTxPanel() {
+    document.getElementById('txCount').textContent = currentStudentTx.length;
+    const wrap = document.getElementById('txListWrap');
+
+    if (currentStudentTx.length === 0) {
+      wrap.innerHTML = `<div class="no-tx"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg><div>لا توجد معاملات</div></div>`;
+      return;
+    }
+
+    wrap.innerHTML = currentStudentTx.map((tx, i) => buildTxCard(tx, i)).join('');
+  }
+
+  function buildTxCard(tx, i) {
+    const paymentTypeOptions = PAYMENT_TYPES.map(p =>
+      `<option value="${p.value}" ${p.value === tx.paymentType ? 'selected' : ''}>${p.label}</option>`
+    ).join('');
+
+    const paymentItemOptions = PAYMENT_ITEMS.map(pi =>
+      `<option value="${pi}" ${pi === tx.paymentItem ? 'selected' : ''}>${pi}</option>`
+    ).join('');
+
+    // حساب الأقساط لو paymentItems array
+    let installmentsHTML = '';
+    if (Array.isArray(tx.paymentItems) && tx.paymentItems.length > 0) {
+      installmentsHTML = `
+        <div style="grid-column:1/-1;margin-top:.5rem">
+          <div class="field-label" style="margin-bottom:.5rem">بنود الدفع التفصيلية</div>
+          ${tx.paymentItems.map((pi, piIdx) => `
+            <div class="installment-item">
+              <div class="inst-header">
+                <span class="inst-badge">بند ${piIdx+1}</span>
+                <span style="font-weight:700;font-size:.87rem">${pi.item || '—'}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem">
+                <div class="field-group">
+                  <label class="field-label">البند</label>
+                  <select class="form-select" id="pi_item_${tx.id}_${piIdx}"
+                    onchange="updateTxMemory('${tx.id}')">
+                    ${PAYMENT_ITEMS.map(p => `<option value="${p}" ${p===pi.item?'selected':''}>${p}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">السعر الأصلي</label>
+                  <input type="number" class="form-input" id="pi_price_${tx.id}_${piIdx}"
+                    value="${pi.price||0}" min="0" onchange="updateTxMemory('${tx.id}')" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">${pi.discountType === 'amount' ? 'الخصم (ج.م)' : 'الخصم %'}</label>
+                  <input type="number" class="form-input" id="pi_disc_${tx.id}_${piIdx}"
+                    value="${pi.discount||0}" min="0" max="${pi.discountType === 'amount' ? (pi.price||0) : 100}" step="${pi.discountType === 'amount' ? '0.01' : '0.5'}" onchange="updateTxMemory('${tx.id}')" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">الصافي</label>
+                  <input type="number" class="form-input" id="pi_net_${tx.id}_${piIdx}"
+                    value="${pi.netPrice||pi.price||0}" min="0" onchange="updateTxMemory('${tx.id}')" />
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tx-row" id="txrow_${tx.id}">
+        <div class="tx-row-header">
+          <div class="tx-row-num">${i+1}</div>
+          <div class="tx-row-title">${tx.paymentItem || '—'}</div>
+          <div class="tx-row-amount">${formatCurrency(tx.amount||0)}</div>
+          <div class="tx-row-date">${tx.date}</div>
+          <button onclick="deleteTx('${tx.id}')"
+            style="margin-right:auto;background:none;border:1.5px solid #e74c3c;color:#e74c3c;
+                   padding:3px 10px;border-radius:6px;cursor:pointer;font-size:.75rem;
+                   font-weight:700;font-family:inherit">🗑 حذف</button>
+        </div>
+        <div class="tx-fields">
+          <div class="field-group">
+            <label class="field-label">التاريخ <span>*</span></label>
+            <input type="date" class="form-input" id="tx_date_${tx.id}" value="${tx.date}"
+              onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المبلغ المدفوع <span>*</span></label>
+            <input type="number" class="form-input" id="tx_amount_${tx.id}"
+              value="${tx.amount||0}" min="0" onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المبلغ الإجمالي (totalDue)</label>
+            <input type="number" class="form-input" id="tx_totalDue_${tx.id}"
+              value="${tx.totalDue||0}" min="0" onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المديونية</label>
+            <input type="number" class="form-input" id="tx_debt_${tx.id}"
+              value="${tx.debt||0}" min="0" onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">بند الدفع</label>
+            <select class="form-select" id="tx_paymentItem_${tx.id}"
+              onchange="updateTxMemory('${tx.id}')">
+              <option value="${tx.paymentItem||''}">${tx.paymentItem||'اختر'}</option>
+              ${PAYMENT_ITEMS.map(p => `<option value="${p}" ${p===tx.paymentItem?'selected':''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">طريقة الدفع</label>
+            <select class="form-select" id="tx_paymentType_${tx.id}"
+              onchange="updateTxMemory('${tx.id}')">
+              ${paymentTypeOptions}
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">رقم الإيصال</label>
+            <input type="text" class="form-input" id="tx_receipt_${tx.id}"
+              value="${tx.receiptNumber||''}" onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">ملاحظات</label>
+            <input type="text" class="form-input form-input-ar" id="tx_notes_${tx.id}"
+              value="${tx.notes||''}" onchange="updateTxMemory('${tx.id}')" />
+          </div>
+          ${installmentsHTML}
+        </div>
+        <div style="margin-top:.85rem;display:flex;gap:.6rem;align-items:center">
+          <button onclick="saveSingleTx('${tx.id}')"
+            class="btn btn-primary" style="font-size:.85rem;padding:.45rem 1.1rem">
+            💾 حفظ هذه المعاملة
+          </button>
+          <span id="tx_savedMsg_${tx.id}" style="display:none;font-size:.8rem;color:#1b5e20;font-weight:700">✅ تم الحفظ</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // تحديث الذاكرة فور تغيير أي حقل (اختياري، للـ UX)
+  function updateTxMemory(txId) {
+    // مجرد فيدباك بصري - الحفظ الحقيقي في saveSingleTx
+  }
+
+  async function saveSingleTx(txId) {
+    if (moneyBlocked()) return;
+    const tx = currentStudentTx.find(t => t.id === txId);
+    if (!tx) return;
+
+    const newDate        = document.getElementById(`tx_date_${txId}`)?.value || tx.date;
+    const numOr = (id, fb) => { const el = document.getElementById(id); return el && el.value !== '' && !isNaN(Number(el.value)) ? Number(el.value) : fb; };
+    const newAmount      = numOr(`tx_amount_${txId}`, 0);
+    const newTotalDue    = numOr(`tx_totalDue_${txId}`, 0);
+    let   newDebt        = numOr(`tx_debt_${txId}`, 0);
+    const newPaymentItem = document.getElementById(`tx_paymentItem_${txId}`)?.value || tx.paymentItem;
+    const newPaymentType = document.getElementById(`tx_paymentType_${txId}`)?.value || tx.paymentType;
+    const newReceipt     = document.getElementById(`tx_receipt_${txId}`)?.value || tx.receiptNumber;
+    const newNotes       = document.getElementById(`tx_notes_${txId}`)?.value || '';
+    const paymentTypeName = PAYMENT_TYPES.find(p => p.value === newPaymentType)?.label || newPaymentType;
+
+    // تحديث paymentItems لو موجودة
+    let newPaymentItems = tx.paymentItems;
+    if (Array.isArray(tx.paymentItems) && tx.paymentItems.length > 0) {
+      newPaymentItems = tx.paymentItems.map((pi, piIdx) => {
+        const item     = document.getElementById(`pi_item_${txId}_${piIdx}`)?.value    || pi.item;
+        const price    = numOr(`pi_price_${txId}_${piIdx}`, pi.price);
+        const discountType = pi.discountType === 'amount' ? 'amount' : 'percent';
+        const discountMax = discountType === 'amount' ? Math.max(0, price) : 100;
+        const discount = Math.min(discountMax, Math.max(0, numOr(`pi_disc_${txId}_${piIdx}`, pi.discount)));
+        const netPrice = numOr(`pi_net_${txId}_${piIdx}`, pi.netPrice);
+        return { ...pi, item, price, discount, discountType, netPrice };
+      });
+    }
+
+    showLoading('جاري حفظ المعاملة...');
+    try {
+      // مزامنة سجل الدين: المبلغ اتغير → الدين يتحرك بالفرق. المديونية اتكتبت بإيدها → المتبقي يتحرك بالفرق
+      let debtIdUpd = null;
+      if (!tx.isDebtSettlement) {
+        const txFull = { ...tx, schoolId: tx.schoolId || schoolId };
+        if (newAmount !== (Number(tx.amount) || 0)) {
+          const r = await applyTxAmountChangeToDebt(txId, txFull, newAmount, { date: newDate, paymentItem: newPaymentItem });
+          newDebt = r.debt; debtIdUpd = r.debtId;
+        } else if (newDebt !== (Number(tx.debt) || 0)) {
+          const linked = await findLinkedDebtRef(txId, txFull);
+          const diff = newDebt - (Number(tx.debt) || 0);
+          if (linked) {
+            await linked.ref.update({
+              remaining: Math.max(0, (Number(linked.data.remaining) || 0) + diff),
+              totalDue:  Math.max(0, (Number(linked.data.totalDue) || 0) + diff),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            debtIdUpd = linked.ref.id;
+          } else if (newDebt > 0) {
+            const ref = await db.collection('debts').add({
+              schoolId: txFull.schoolId, studentName: tx.studentName, grade: tx.grade || '',
+              stage: tx.stage || '', stageName: tx.stageName || '', paymentItem: newPaymentItem,
+              totalDue: newAmount + newDebt, paid: newAmount, remaining: newDebt,
+              transactionId: txId, date: newDate, academicYear: getAcademicYear(newDate),
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            debtIdUpd = ref.id;
+          }
+        }
+      }
+      const upd = {
+        ...txDateFields(newDate),
+        ...(debtIdUpd ? { debtId: debtIdUpd } : {}),
+        date: newDate, amount: newAmount, totalDue: newTotalDue,
+        debt: newDebt, hasDebt: newDebt > 0,
+        paymentItem: newPaymentItem, paymentType: newPaymentType,
+        paymentTypeName, receiptNumber: newReceipt,
+        notes: newNotes,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      };
+      if (newPaymentItems) upd.paymentItems = newPaymentItems;
+
+      await db.collection('transactions').doc(txId).update(upd);
+
+      // تحديث الذاكرة
+      const idx = currentStudentTx.findIndex(t => t.id === txId);
+      if (idx !== -1) currentStudentTx[idx] = { ...currentStudentTx[idx], ...upd };
+
+      // فيدباك
+      const msg = document.getElementById(`tx_savedMsg_${txId}`);
+      if (msg) { msg.style.display = 'inline'; setTimeout(() => msg.style.display = 'none', 2500); }
+      showToast('✅ تم حفظ المعاملة بنجاح');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('تعديل معاملة طالب', `${currentStudentName || ''} — ${txId}`, { type: 'student_tx_edit', url: 'edit-student.html' });
+      }
+    } catch(e) {
+      showToast('خطأ: ' + e.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  }
+
+  /* حذف معاملة */
+  let _pendingDeleteTxId = null;
+  function deleteTx(txId) {
+    if (moneyBlocked()) return;
+    _pendingDeleteTxId = txId;
+    const tx = currentStudentTx.find(t => t.id === txId);
+    document.getElementById('confirmMsg').textContent =
+      `هل أنت متأكد من حذف معاملة "${tx?.paymentItem||'—'}" بمبلغ ${formatCurrency(tx?.amount||0)} بتاريخ ${tx?.date||'—'}؟\nلا يمكن التراجع عن هذا الإجراء.`;
+    document.getElementById('confirmYesBtn').onclick = confirmDeleteTx;
+    document.getElementById('confirmModal').style.display = 'flex';
+  }
+
+  async function confirmDeleteTx() {
+    closeConfirm();
+    if (!_pendingDeleteTxId) return;
+    showLoading('جاري الحذف...');
+    try {
+      const delTx = currentStudentTx.find(t => t.id === _pendingDeleteTxId);
+      if (delTx && Array.isArray(delTx.refunds) && delTx.refunds.length &&
+          !confirm('الإيصال ده عليه استرداد مسجّل في المصروفات — مصروف الاسترداد هيفضل موجود. تكمل؟')) return;
+      await deleteTransactionWithDebtSync(_pendingDeleteTxId);
+      currentStudentTx = currentStudentTx.filter(t => t.id !== _pendingDeleteTxId);
+      buildTxPanel();
+      showToast('🗑 تم حذف المعاملة');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('حذف معاملة طالب', `${currentStudentName || ''} — ${_pendingDeleteTxId}`, { type: 'student_tx_delete', url: 'edit-student.html' });
+      }
+    } catch(e) {
+      showToast('خطأ في الحذف: ' + e.message, 'error');
+    } finally {
+      hideLoading();
+      _pendingDeleteTxId = null;
+    }
+  }
+
+  /* ════════════════════════════════════════
+     بانل 3: المديونيات
+  ════════════════════════════════════════ */
+  function buildDebtPanel() {
+    document.getElementById('debtCount').textContent = currentStudentDebts.length;
+    const wrap = document.getElementById('debtListWrap');
+
+    if (currentStudentDebts.length === 0) {
+      wrap.innerHTML = `<div class="no-tx" style="color:#1b5e20"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 6L9 17l-5-5"/></svg><div style="font-weight:700">لا توجد مديونيات مسجلة</div></div>`;
+      return;
+    }
+
+    wrap.innerHTML = currentStudentDebts.map((d, i) => `
+      <div class="tx-row" id="debtrow_${d.id}">
+        <div class="tx-row-header">
+          <div class="tx-row-num">${i+1}</div>
+          <div class="tx-row-title">${d.paymentItem || '—'}</div>
+          <div class="tx-row-amount" style="color:#c0392b">${formatCurrency(d.remaining||0)} متبقي</div>
+          <div class="tx-row-date">${d.date||'—'}</div>
+          <button onclick="deleteDebt('${d.id}')"
+            style="margin-right:auto;background:none;border:1.5px solid #e74c3c;color:#e74c3c;
+                   padding:3px 10px;border-radius:6px;cursor:pointer;font-size:.75rem;
+                   font-weight:700;font-family:inherit">🗑 حذف</button>
+        </div>
+        <div class="tx-fields">
+          <div class="field-group">
+            <label class="field-label">بند الدفع</label>
+            <select class="form-select" id="debt_item_${d.id}">
+              ${PAYMENT_ITEMS.map(p => `<option value="${p}" ${p===d.paymentItem?'selected':''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">الإجمالي المستحق</label>
+            <input type="number" class="form-input" id="debt_due_${d.id}" value="${d.totalDue||0}" min="0" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المدفوع</label>
+            <input type="number" class="form-input" id="debt_paid_${d.id}" value="${d.paid||0}" min="0" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المتبقي</label>
+            <input type="number" class="form-input" id="debt_rem_${d.id}" value="${d.remaining||0}" min="0" />
+          </div>
+        </div>
+        <div style="margin-top:.85rem;display:flex;gap:.6rem;align-items:center">
+          <button onclick="saveDebt('${d.id}')"
+            class="btn btn-primary" style="font-size:.85rem;padding:.45rem 1.1rem">
+            💾 حفظ هذه المديونية
+          </button>
+          <span id="debt_savedMsg_${d.id}" style="display:none;font-size:.8rem;color:#1b5e20;font-weight:700">✅ تم الحفظ</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function saveDebt(debtId) {
+    if (moneyBlocked()) return;
+    const debt = currentStudentDebts.find(d => d.id === debtId);
+    if (!debt) return;
+    const newItem      = document.getElementById(`debt_item_${debtId}`)?.value || debt.paymentItem;
+    const newTotalDue  = Number(document.getElementById(`debt_due_${debtId}`)?.value) || 0;
+    const newPaid      = Number(document.getElementById(`debt_paid_${debtId}`)?.value) || 0;
+    const newRemaining = Number(document.getElementById(`debt_rem_${debtId}`)?.value) || 0;
+
+    showLoading('جاري حفظ المديونية...');
+    try {
+      await db.collection('debts').doc(debtId).update({
+        paymentItem: newItem,
+        totalDue: newTotalDue,
+        paid: newPaid,
+        remaining: newRemaining,
+        hasDebt: newRemaining > 0,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      const idx = currentStudentDebts.findIndex(d => d.id === debtId);
+      if (idx !== -1) currentStudentDebts[idx] = { ...currentStudentDebts[idx], paymentItem:newItem, totalDue:newTotalDue, paid:newPaid, remaining:newRemaining };
+      const msg = document.getElementById(`debt_savedMsg_${debtId}`);
+      if (msg) { msg.style.display = 'inline'; setTimeout(() => msg.style.display = 'none', 2500); }
+      showToast('✅ تم حفظ المديونية');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('تعديل مديونية طالب', `${currentStudentName || ''} — ${debtId}`, { type: 'student_debt_edit', url: 'edit-student.html' });
+      }
+    } catch(e) {
+      showToast('خطأ: ' + e.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  }
+
+  /* حذف مديونية */
+  let _pendingDeleteDebtId = null;
+  function deleteDebt(debtId) {
+    if (moneyBlocked()) return;
+    _pendingDeleteDebtId = debtId;
+    const d = currentStudentDebts.find(x => x.id === debtId);
+    document.getElementById('confirmMsg').textContent =
+      `هل أنت متأكد من حذف مديونية "${d?.paymentItem||'—'}" بمتبقي ${formatCurrency(d?.remaining||0)}؟`;
+    document.getElementById('confirmYesBtn').onclick = confirmDeleteDebt;
+    document.getElementById('confirmModal').style.display = 'flex';
+  }
+
+  async function confirmDeleteDebt() {
+    closeConfirm();
+    if (!_pendingDeleteDebtId) return;
+    showLoading('جاري الحذف...');
+    try {
+      await db.collection('debts').doc(_pendingDeleteDebtId).delete();
+      currentStudentDebts = currentStudentDebts.filter(d => d.id !== _pendingDeleteDebtId);
+      buildDebtPanel();
+      showToast('🗑 تم حذف المديونية');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('حذف مديونية طالب', `${currentStudentName || ''} — ${_pendingDeleteDebtId}`, { type: 'student_debt_delete', url: 'edit-student.html' });
+      }
+    } catch(e) {
+      showToast('خطأ: ' + e.message, 'error');
+    } finally {
+      hideLoading();
+      _pendingDeleteDebtId = null;
+    }
+  }
+
+  /* ════════════════════════════════════════
+     Confirm Modal
+  ════════════════════════════════════════ */
+  function closeConfirm() {
+    document.getElementById('confirmModal').style.display = 'none';
+  }
+  document.getElementById('confirmModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('confirmModal')) closeConfirm();
+  });
+
+  /* ════════════════════════════════════════
+     Alert helpers
+  ════════════════════════════════════════ */
+  function showAlert(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg; el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 4000);
+  }
+  function hideAlert(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  }
+
+  // ضغطة Enter في البحث
+  document.getElementById('searchInput').focus();
+</script>
+</body>
+</html>

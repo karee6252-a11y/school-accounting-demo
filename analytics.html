@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a3a6b" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>تحليل البيانات - نظام المحاسبة</title>
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    .an-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin-bottom:1.25rem; }
+    .an-kpi { background:var(--card-bg); border-radius:var(--radius); padding:1rem 1.1rem; box-shadow:var(--shadow); border:1px solid var(--border); }
+    .an-kpi .lbl { font-size:0.75rem; color:var(--text-light); font-weight:700; margin-bottom:0.35rem; }
+    .an-kpi .val { font-size:1.25rem; font-weight:800; color:var(--primary); line-height:1.2; }
+    .an-kpi .sub { font-size:0.7rem; color:var(--text-light); margin-top:0.25rem; }
+    .an-kpi.rev .val { color:#2e7d32; }
+    .an-kpi.exp .val { color:#c62828; }
+    .an-kpi.net .val { color:var(--primary); }
+
+    .an-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.65rem; margin-bottom:1.25rem; }
+    .an-item {
+      background:var(--card-bg); border:2px solid var(--border); border-radius:var(--radius-sm);
+      padding:0.85rem 0.75rem; cursor:pointer; transition:var(--transition); text-align:center;
+    }
+    .an-item:hover { border-color:var(--primary); transform:translateY(-2px); }
+    .an-item.active { border-color:var(--primary); background:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
+    .an-item .name { font-size:0.82rem; font-weight:800; color:var(--text-dark); margin-bottom:0.4rem; }
+    .an-item .amt { font-size:0.95rem; font-weight:800; color:#2e7d32; }
+    .an-item .cnt { font-size:0.68rem; color:var(--text-light); margin-top:0.2rem; }
+
+    .an-charts { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.25rem; }
+    .an-chart-card { background:var(--card-bg); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); padding:1rem; }
+    .an-chart-card h3 { font-size:0.9rem; font-weight:800; margin-bottom:0.75rem; color:var(--text-dark); }
+    .an-chart-wrap { position:relative; height:280px; }
+    .an-chart-wrap.tall { height:320px; }
+
+    .an-form-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:1rem; margin-bottom:1.25rem; }
+    .an-detail-head { display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem; }
+    .an-badge { display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.7rem; border-radius:20px; font-size:0.75rem; font-weight:800; background:var(--accent); color:var(--primary); }
+    .an-empty { text-align:center; padding:2rem 1rem; color:var(--text-light); font-size:0.9rem; }
+    .an-month-bar { display:flex; gap:0.35rem; overflow-x:auto; padding-bottom:0.35rem; margin-bottom:1rem; }
+    .an-month-chip {
+      flex:0 0 auto; padding:0.35rem 0.7rem; border-radius:20px; border:1px solid var(--border);
+      background:var(--card-bg); font-size:0.75rem; font-weight:700; cursor:pointer; color:var(--text-mid);
+    }
+    .an-month-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .an-print-only { display:none; }
+    .an-fields-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
+    .an-form-sec { font-size:0.82rem; font-weight:800; color:var(--primary); margin:0.85rem 0 0.45rem; }
+    .an-type-tabs { display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.85rem; }
+    .an-type-tab {
+      flex:1; min-width:110px; border:1.5px solid var(--border); background:var(--card-bg);
+      color:var(--text-mid); border-radius:10px; padding:0.55rem 0.65rem; font-family:inherit;
+      font-size:0.78rem; font-weight:800; cursor:pointer; text-align:center;
+    }
+    .an-type-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .an-type-tab.rev.active { background:#2e7d32; border-color:#2e7d32; }
+    .an-type-tab.exp.active { background:#c62828; border-color:#c62828; }
+    .an-split-box, .an-year-box {
+      margin-top:0.85rem; padding:0.75rem 0.85rem; border-radius:10px;
+      border:1px solid var(--border); background:#f7f9fc;
+    }
+    .an-split-box h4, .an-year-box h4 {
+      margin:0 0 0.55rem; font-size:0.8rem; font-weight:800; color:var(--primary);
+    }
+    .an-split-list { display:grid; grid-template-columns:1fr 1fr; gap:0.35rem 0.75rem; font-size:0.75rem; }
+    .an-split-list span { color:var(--text-light); }
+    .an-split-list b { color:var(--text-dark); font-weight:800; }
+    .an-split-total { margin-top:0.55rem; padding-top:0.45rem; border-top:1px dashed var(--border);
+      font-size:0.78rem; font-weight:800; display:flex; justify-content:space-between; gap:0.5rem; }
+    .an-warn { color:#c62828; font-size:0.72rem; margin-top:0.4rem; line-height:1.4; }
+    @media print {
+      .sidebar, .topbar, .an-form-grid .card:first-child, #sidebarToggle, .btn, .an-month-bar, .no-print { display:none !important; }
+      .main-content { margin:0 !important; }
+      .an-print-only { display:block; }
+      .an-charts { grid-template-columns:1fr 1fr; break-inside:avoid; }
+      body { background:#fff; }
+    }
+    @media (max-width:900px) {
+      .an-charts, .an-form-grid { grid-template-columns:1fr; }
+      .an-kpis { grid-template-columns:1fr 1fr; gap:0.55rem; }
+      .an-kpi { padding:0.75rem 0.8rem; }
+      .an-kpi .val { font-size:1.05rem; }
+      .an-items { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .an-chart-wrap, .an-chart-wrap.tall { height:240px; }
+      .an-fields-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:420px) {
+      .an-kpis { grid-template-columns:1fr; }
+      .an-items { grid-template-columns:1fr; }
+    }
+
+    .an-mode-bar { display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center; }
+    .an-mode-btn {
+      border:1.5px solid var(--border); background:var(--card-bg); color:var(--text-mid);
+      border-radius:10px; padding:0.45rem 0.85rem; font-family:inherit; font-size:0.8rem;
+      font-weight:800; cursor:pointer;
+    }
+    .an-mode-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .an-mode-btn.tadkheel.active { background:#6a1b9a; border-color:#6a1b9a; }
+    .an-tadkheel-banner {
+      display:none; margin-bottom:1rem; padding:0.9rem 1rem; border-radius:12px;
+      background:linear-gradient(135deg,#f3e5f5,#ede7f6); border:1px solid #ce93d8;
+    }
+    body.an-mode-tadkheel .an-tadkheel-banner { display:block; }
+    body.an-mode-tadkheel .an-live-only { display:none !important; }
+    .an-tadkheel-banner h3 { margin:0 0 0.35rem; font-size:0.95rem; color:#4a148c; }
+    .an-tadkheel-banner p { margin:0; font-size:0.78rem; color:#5e35b1; line-height:1.55; }
+    .an-tadkheel-controls { display:flex; flex-wrap:wrap; gap:0.55rem; align-items:end; margin-top:0.75rem; }
+    .an-tadkheel-controls .form-group { margin:0; min-width:140px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <div class="page-content">
+
+      <div class="d-flex align-center gap-1 no-print" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem">
+        <div>
+          <div style="font-size:0.8rem;color:var(--text-light);font-weight:700">تحليل سنوي تراكمي: <span id="ayLabel" style="color:var(--primary)">جاري التحميل...</span></div>
+          <div id="modeHint" style="font-size:0.75rem;color:var(--text-light)">تحليل سنوي فقط — من أول عملية حتى اليوم، بدون تفصيل شهري</div>
+          <div id="liveStatus" style="font-size:0.7rem;color:var(--success);font-weight:700;margin-top:0.2rem">● متصل — تحديث لحظي</div>
+        </div>
+        <div class="d-flex gap-1" style="flex-wrap:wrap;align-items:center">
+          <div class="an-mode-bar">
+            <button type="button" class="an-mode-btn active" id="modeLiveBtn" onclick="setAnalysisMode('live')">مباشر</button>
+            <button type="button" class="an-mode-btn tadkheel" id="modeTadkheelBtn" onclick="setAnalysisMode('tadkheel')">تدخيل</button>
+          </div>
+          <button class="btn btn-secondary btn-sm an-live-only" onclick="forceRefresh()">تحديث الآن</button>
+          <button class="btn btn-primary btn-sm" id="exportAnalyticsExcelBtn" onclick="exportAnalyticsExcel()">تصدير Excel احترافي</button>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">طباعة التحليل</button>
+        </div>
+      </div>
+
+      <div class="an-tadkheel-banner no-print" id="tadkheelBanner">
+        <h3>وضع التدخيل — سنة قديمة بالكامل يدويًا</h3>
+        <p>
+          بيانات النظام الحيّة متوقفة هنا. امسح بيانات السنة لو حابب تبدأ من صفر،
+          وبعدين أدخل كل بنود الإيراد والمصروف يدويًا — التحليل والرسوم هتشتغل على المدخلات دي فقط.
+        </p>
+        <div class="an-tadkheel-controls">
+          <div class="form-group">
+            <label class="form-label">السنة الدراسية</label>
+            <select class="form-input" id="tadkheelYearSelect" onchange="onTadkheelYearChange()"></select>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearTadkheelYear()">مسح كل بيانات التدخيل لهذه السنة</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="setAnalysisMode('live')">رجوع للتحليل المباشر</button>
+        </div>
+      </div>
+
+      <div class="an-print-only" style="margin-bottom:1rem">
+        <h2 style="margin:0">تحليل البيانات — <span id="printSchool"></span></h2>
+        <div style="font-size:0.85rem;color:#666">الفترة: <span id="printAy"></span> — طُبع في <span id="printDate"></span></div>
+      </div>
+
+      <div class="an-kpis" id="kpiRow">
+        <div class="an-kpi rev an-live-only"><div class="lbl">إيراد فعلي (تحصيل)</div><div class="val" id="kpiActualRev">—</div><div class="sub" id="kpiTxCount">0 عملية</div></div>
+        <div class="an-kpi exp an-live-only"><div class="lbl">مصروف فعلي (النظام)</div><div class="val" id="kpiActualExp">—</div><div class="sub" id="kpiExpCount">0 مصروف</div></div>
+        <div class="an-kpi rev"><div class="lbl" id="kpiManualRevLbl">إيراد يدوي مُدخل</div><div class="val" id="kpiManualRev">—</div><div class="sub" id="kpiManualRevSub">للتحليل</div></div>
+        <div class="an-kpi exp"><div class="lbl" id="kpiManualExpLbl">مصروف يدوي مُدخل</div><div class="val" id="kpiManualExp">—</div><div class="sub" id="kpiManualExpSub">للتحليل</div></div>
+        <div class="an-kpi net"><div class="lbl" id="kpiNetLbl">صافي (فعلي)</div><div class="val" id="kpiNet">—</div><div class="sub" id="kpiRate">—</div></div>
+        <div class="an-kpi an-live-only"><div class="lbl">مديونيات متبقية</div><div class="val" id="kpiDebt" style="color:#c62828">—</div><div class="sub" id="kpiDebtCount">0 سجل</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.25rem">
+        <div class="card-header">
+          <span class="card-title">بنود الدفع — اضغط بند لعرض التفاصيل والتحليل</span>
+          <span class="an-badge" id="selectedItemBadge">كل البنود</span>
+        </div>
+        <div class="card-body">
+          <div class="an-items" id="itemsGrid"><div class="an-empty">جاري التحميل...</div></div>
+        </div>
+      </div>
+
+      <div class="an-form-grid">
+        <div class="card no-print" id="manualFormCard">
+          <div class="card-header"><span class="card-title" id="manualFormTitle">إدخال يدوي للتحليل</span></div>
+          <div class="card-body">
+            <div id="manualAlert" class="alert alert-error hidden" style="margin-bottom:0.75rem"></div>
+
+            <div class="an-type-tabs" role="tablist">
+              <button type="button" class="an-type-tab active" data-type="grade" onclick="setManualEntryType('grade')">إيرادات الصف</button>
+              <button type="button" class="an-type-tab rev" data-type="otherRev" onclick="setManualEntryType('otherRev')">إيرادات أخرى</button>
+              <button type="button" class="an-type-tab exp" data-type="expense" onclick="setManualEntryType('expense')">مصروفات</button>
+            </div>
+            <input type="hidden" id="manualEntryType" value="grade" />
+
+            <div class="form-group">
+              <label class="form-label">السنة الدراسية <span class="required">*</span></label>
+              <select class="form-input" id="manualYearSelect" onchange="onManualYearChange()"></select>
+              <p id="manualYearHint" style="font-size:0.72rem;color:var(--text-light);margin-top:0.35rem;line-height:1.45">
+                اختار السنة — الإدخال سنوي ويتوزع أوتوماتيك على بنود التحليل.
+              </p>
+              <select class="form-input hidden" id="manualMonth" aria-hidden="true"></select>
+              <input type="hidden" id="manualDate" />
+            </div>
+
+            <div id="manualGradeBlock">
+              <div class="form-group">
+                <label class="form-label">المرحلة</label>
+                <select class="form-input" id="manualStage" onchange="onManualStageChange()"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الصف <span class="required">*</span></label>
+                <select class="form-input" id="manualGrade" onchange="onManualGradeChange()"></select>
+              </div>
+              <div class="an-form-sec">بيانات إيرادات الصف</div>
+              <div class="an-fields-grid" id="manualGradeFields">
+                <div class="form-group">
+                  <label class="form-label">عدد الطلاب</label>
+                  <input type="number" min="0" step="1" class="form-input grade-field" id="manualStudents" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">اجمالي المستحق</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualDue" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">الايراد المحصل (مصروفات دراسية)</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualCollected" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">المديونية</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualDebtAmt" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">فايل</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualFile" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">يونيفورم</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualUniform" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">باص</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualBus" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">أبليكيشن</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualApplication" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">كورس</label>
+                  <input type="number" min="0" step="0.01" class="form-input grade-field" id="manualCourse" placeholder="0" />
+                </div>
+              </div>
+              <div class="an-split-box" id="gradeSplitPreview">
+                <h4>تقسيم أوتوماتيك لإيرادات الصف</h4>
+                <div class="an-split-list" id="gradeSplitList"></div>
+                <div class="an-split-total">
+                  <span>إجمالي الإيراد المتوزّع</span>
+                  <b id="gradeSplitTotal">0 ج.م</b>
+                </div>
+                <div class="an-warn hidden" id="gradeSplitWarn"></div>
+              </div>
+            </div>
+
+            <div id="manualOtherRevBlock" class="hidden">
+              <div class="form-group">
+                <label class="form-label">بند الإيراد <span class="required">*</span></label>
+                <select class="form-input" id="manualOtherRevItem"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">بند مخصص (لو مش في القائمة)</label>
+                <input type="text" class="form-input" id="manualOtherRevCustom" placeholder="مثال: فرق بريستول / متحصلات خاصة" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">المبلغ (إيراد) <span class="required">*</span></label>
+                <input type="number" min="0" step="0.01" class="form-input" id="manualOtherRevAmount" placeholder="0" />
+              </div>
+              <p style="font-size:0.72rem;color:var(--text-light);line-height:1.45;margin:0">
+                لإيرادات مش مربوطة بصف معيّن — بيتضاف على التحليل كإيراد فقط بدون مصروف.
+              </p>
+            </div>
+
+            <div id="manualExpenseBlock" class="hidden">
+              <div class="form-group">
+                <label class="form-label">بند المصروف <span class="required">*</span></label>
+                <select class="form-input" id="manualExpenseItem"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">بند مخصص (لو مش في القائمة)</label>
+                <input type="text" class="form-input" id="manualExpenseCustom" placeholder="مثال: صيانة / كهرباء" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">المبلغ (مصروف) <span class="required">*</span></label>
+                <input type="number" min="0" step="0.01" class="form-input" id="manualExpenseAmount" placeholder="0" />
+              </div>
+              <p style="font-size:0.72rem;color:var(--text-light);line-height:1.45;margin:0">
+                للمصروفات فقط — منها «مصروفات التشغيل عن عام كامل». مفيش خانة إيراد هنا.
+              </p>
+            </div>
+
+            <div class="form-group" style="margin-top:0.85rem">
+              <label class="form-label">ملاحظات</label>
+              <input type="text" class="form-input" id="manualNotes" placeholder="اختياري" />
+            </div>
+            <button class="btn btn-primary w-full" id="manualSaveBtn" onclick="saveManualForm()">حفظ وعرض التحليل</button>
+            <p style="font-size:0.72rem;color:var(--text-light);margin-top:0.6rem;line-height:1.5" id="manualFormHint">
+              إيرادات الصف تتوزع أوتوماتيك على البنود. إيرادات أخرى ومصروفات منفصلين وبسيطين.
+            </p>
+
+            <div class="an-year-box" id="manualYearSummary">
+              <h4>ملخص الإدخال اليدوي للسنة</h4>
+              <div class="an-split-list" id="manualYearSummaryList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="itemDetailCard">
+          <div class="card-header">
+            <span class="card-title">تفاصيل البند المختار</span>
+            <button class="btn btn-sm btn-secondary no-print" onclick="printItemDetail()">طباعة التفاصيل</button>
+          </div>
+          <div class="card-body" id="itemDetailBody">
+            <div class="an-empty">اختر بندًا من الأعلى أو أدخل بيانات يدوية لعرض التفاصيل</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="an-charts">
+        <div class="an-chart-card">
+          <h3>توزيع الإيراد الفعلي حسب البند</h3>
+          <div class="an-chart-wrap"><canvas id="chartItemsPie"></canvas></div>
+        </div>
+        <div class="an-chart-card">
+          <h3>إيراد × مصروف يدوي حسب البند</h3>
+          <div class="an-chart-wrap"><canvas id="chartManualBars"></canvas></div>
+        </div>
+        <div class="an-chart-card" style="grid-column:1 / -1">
+          <h3>ملخص سنوي — إيراد فعلي / مصروف فعلي / إيراد يدوي / مصروف يدوي</h3>
+          <div class="an-chart-wrap tall"><canvas id="chartYearLine"></canvas></div>
+        </div>
+        <div class="an-chart-card">
+          <h3>مقارنة فعلي vs يدوي للبند المختار</h3>
+          <div class="an-chart-wrap"><canvas id="chartCompare"></canvas></div>
+        </div>
+        <div class="an-chart-card">
+          <h3>طرق الدفع (إيراد فعلي)</h3>
+          <div class="an-chart-wrap"><canvas id="chartPayTypes"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="manualTableTitle">سجل الإدخال اليدوي</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>التاريخ</th>
+                <th>الفترة</th>
+                <th>البند</th>
+                <th>إيراد</th>
+                <th>مصروف</th>
+                <th>صافي</th>
+                <th>ملاحظات</th>
+                <th class="no-print">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="manualTableBody">
+              <tr><td colspan="9"><div class="an-empty">لا توجد إدخالات يدوية بعد</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="mock-firebase.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="firebase-config.js?v=3.9"></script>
+<script src="layout.js?v=2.6"></script>
+<script>
+renderLayout('analytics', 'تحليل البيانات');
+
+const session  = SESSION.get();
+const schoolId = session.schoolId;
+const school   = SESSION.getSchool();
+
+document.getElementById('printSchool').textContent = school?.name || '';
+document.getElementById('printDate').textContent = new Date().toLocaleString('ar-EG');
+if (document.getElementById('manualDate')) document.getElementById('manualDate').value = localDateStr();
+
+/** توحيد أسماء البنود في التحليل فقط */
+function normalizeAnalysisItem(raw) {
+  let item = String(raw || '').trim();
+  if (!item) return 'غير محدد';
+
+  // أبليكيشن ← دمج كل الأشكال الغلط (ابليكشن / أبليكشن / ...)
+  const compact = item.replace(/\s+/g, '');
+  if (
+    compact === 'أبليكيشن' || compact === 'ابليكيشن' ||
+    compact === 'ابليكشن' || compact === 'أبليكشن' ||
+    compact === 'ابلكيشن' || compact === 'أبلكيشن' ||
+    /^ا?بلي?كي?ش[ن]?$/i.test(compact) ||
+    compact.toLowerCase() === 'application'
+  ) {
+    return 'أبليكيشن';
+  }
+  if (item.includes('ابليك') || item.includes('أبليك')) return 'أبليكيشن';
+
+  // قسط 1 + قسط 2 (+ قسط 3 لو موجود) ← مصروفات دراسية
+  if (
+    item === 'مصروفات - قسط 1' ||
+    item === 'مصروفات - قسط 2' ||
+    item === 'مصروفات - قسط 3' ||
+    item === 'مصروفات دراسية - قسط 1' ||
+    item === 'مصروفات دراسية - قسط 2' ||
+    item === 'مصروفات دراسية - قسط 3' ||
+    (/قسط\s*[123]/i.test(item) && item.includes('مصروف'))
+  ) {
+    return 'مصروفات دراسية';
+  }
+
+  return item;
+}
+
+function isExcludedAnalysisItem(item) {
+  const n = normalizeAnalysisItem(item);
+  return n === 'امتحانات';
+}
+
+/** قوائم الإدخال اليدوي — منفصلة زي التحليل الاحترافي */
+const MANUAL_OTHER_REV_ITEMS = [
+  'إيرادات أخرى',
+  'مبالغ محصلة بدون استكمال التحاق',
+  'صافي ربح باص',
+  'اجمالي المسلم لمجلس الادارة',
+  'اجمالي المسلم لادارة المدرسة',
+  'اجمالي الايراد قبل المدفوعات',
+  'صافي الايراد بعد المدفوعات',
+  'فرق المحصل'
+];
+const MANUAL_EXPENSE_ITEMS = [
+  'مصروفات التشغيل عن عام كامل',
+  'تسوية الباص',
+  'اجمالي الشهور',
+  'اجمالي شحن موبيل',
+  'اجمالي الرواتب',
+  'مصروفات اخري',
+  'المدفوعات والاسترداد'
+];
+const MANUAL_ONLY_ITEMS = ['مصروفات التشغيل عن عام كامل'];
+const GRADE_REVENUE_MAP = [
+  { field: 'collected', item: 'مصروفات دراسية', label: 'مصروفات دراسية (المحصل)' },
+  { field: 'file', item: 'فايل', label: 'فايل' },
+  { field: 'uniform', item: 'يونيفورم', label: 'يونيفورم' },
+  { field: 'bus', item: 'باص', label: 'باص' },
+  { field: 'application', item: 'أبليكيشن', label: 'أبليكيشن' },
+  { field: 'course', item: 'سمر كورس', label: 'كورس' }
+];
+
+function numCell(val) {
+  const n = parseFloat(val);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** نفس مصدر الصفوف/المراحل بتاع التحصيل اليومي */
+function getCollectionStagesMap() {
+  if (typeof getSchoolStages === 'function') return getSchoolStages(schoolId);
+  if (schoolId === 'cardiff' && typeof CARDIFF_STAGES !== 'undefined') return CARDIFF_STAGES;
+  if (schoolId === 'bristol' && typeof BRISTOL_EXTRA_STAGES !== 'undefined') {
+    return Object.assign({}, STAGES || {}, BRISTOL_EXTRA_STAGES);
+  }
+  if (typeof STAGES !== 'undefined') return STAGES;
+  return {};
+}
+
+function getManualStageEntries() {
+  const stages = getCollectionStagesMap();
+  return Object.entries(stages).map(([key, st]) => ({
+    key,
+    label: st.label && st.labelAr
+      ? (st.label + ' - ' + st.labelAr)
+      : (st.labelAr || st.label || key),
+    grades: Array.isArray(st.grades) ? st.grades.slice() : []
+  }));
+}
+
+function getManualGradesForStage(stageKey) {
+  const stages = getCollectionStagesMap();
+  if (stageKey && stages[stageKey] && Array.isArray(stages[stageKey].grades)) {
+    return stages[stageKey].grades.slice();
+  }
+  const grades = [];
+  Object.values(stages).forEach(st => {
+    (st.grades || []).forEach(g => {
+      if (!grades.includes(g)) grades.push(g);
+    });
+  });
+  if (typeof allTx !== 'undefined' && Array.isArray(allTx)) {
+    allTx.forEach(tx => {
+      if (tx.schoolId && tx.schoolId !== schoolId) return;
+      const g = String(tx.grade || '').trim();
+      if (g && !grades.includes(g)) grades.push(g);
+    });
+  }
+  return grades;
+}
+
+function fillManualStageSelect() {
+  const sel = document.getElementById('manualStage');
+  if (!sel) return;
+  const prev = sel.value;
+  const entries = getManualStageEntries();
+  sel.innerHTML =
+    '<option value="">كل المراحل — كل الصفوف</option>' +
+    entries.map(e =>
+      `<option value="${escapeHtml(e.key)}">${escapeHtml(e.label)}</option>`
+    ).join('');
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function fillManualGradeSelect() {
+  const sel = document.getElementById('manualGrade');
+  if (!sel) return;
+  const prev = sel.value;
+  const stageKey = document.getElementById('manualStage')?.value || '';
+  const grades = getManualGradesForStage(stageKey);
+  if (!grades.length) {
+    sel.innerHTML = '<option value="">لا توجد صفوف</option>';
+    return;
+  }
+  sel.innerHTML = grades.map(g =>
+    `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`
+  ).join('');
+  if (prev && grades.includes(prev)) sel.value = prev;
+}
+
+function onManualStageChange() {
+  fillManualGradeSelect();
+  onManualGradeChange();
+}
+
+function fillOtherRevItemSelect() {
+  const sel = document.getElementById('manualOtherRevItem');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = MANUAL_OTHER_REV_ITEMS.map(i =>
+    `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`
+  ).join('');
+  if (prev && MANUAL_OTHER_REV_ITEMS.includes(prev)) sel.value = prev;
+}
+
+function fillExpenseItemSelect() {
+  const sel = document.getElementById('manualExpenseItem');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = MANUAL_EXPENSE_ITEMS.map(i =>
+    `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`
+  ).join('');
+  if (prev && MANUAL_EXPENSE_ITEMS.includes(prev)) sel.value = prev;
+}
+
+function setManualEntryType(type) {
+  const t = (type === 'otherRev' || type === 'expense') ? type : 'grade';
+  const hidden = document.getElementById('manualEntryType');
+  if (hidden) hidden.value = t;
+  document.querySelectorAll('.an-type-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === t);
+  });
+  document.getElementById('manualGradeBlock')?.classList.toggle('hidden', t !== 'grade');
+  document.getElementById('manualOtherRevBlock')?.classList.toggle('hidden', t !== 'otherRev');
+  document.getElementById('manualExpenseBlock')?.classList.toggle('hidden', t !== 'expense');
+
+  const hint = document.getElementById('manualFormHint');
+  const title = document.getElementById('manualFormTitle');
+  if (t === 'grade') {
+    if (title) title.textContent = 'إدخال إيرادات الصف';
+    if (hint) hint.textContent = 'أدخل أرقام الصف — النظام يوزّعها أوتوماتيك على مصروفات دراسية / فايل / يونيفورم / باص / أبليكيشن / كورس.';
+    updateGradeSplitPreview();
+  } else if (t === 'otherRev') {
+    if (title) title.textContent = 'إدخال إيرادات أخرى';
+    if (hint) hint.textContent = 'إيراد غير مرتبط بصف — بيتسجل كإيراد فقط في التحليل.';
+    fillOtherRevItemSelect();
+  } else {
+    if (title) title.textContent = 'إدخال مصروفات';
+    if (hint) hint.textContent = 'مصروف سنوي فقط — منها مصروفات التشغيل عن عام كامل.';
+    fillExpenseItemSelect();
+  }
+  updateManualYearSummary();
+}
+
+/** توافق مع النداءات القديمة */
+function onManualEntryTypeChange() {
+  setManualEntryType(document.getElementById('manualEntryType')?.value || 'grade');
+}
+
+function clearGradeFields() {
+  ['manualStudents', 'manualDue', 'manualCollected', 'manualDebtAmt',
+    'manualFile', 'manualUniform', 'manualBus', 'manualApplication', 'manualCourse'
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  updateGradeSplitPreview();
+}
+
+function readGradeRowFromForm() {
+  return {
+    grade: document.getElementById('manualGrade')?.value || '',
+    students: numCell(document.getElementById('manualStudents')?.value),
+    due: numCell(document.getElementById('manualDue')?.value),
+    collected: numCell(document.getElementById('manualCollected')?.value),
+    debt: numCell(document.getElementById('manualDebtAmt')?.value),
+    file: numCell(document.getElementById('manualFile')?.value),
+    uniform: numCell(document.getElementById('manualUniform')?.value),
+    bus: numCell(document.getElementById('manualBus')?.value),
+    application: numCell(document.getElementById('manualApplication')?.value),
+    course: numCell(document.getElementById('manualCourse')?.value)
+  };
+}
+
+function gradeRowToItems(row) {
+  return GRADE_REVENUE_MAP
+    .map(m => ({
+      paymentItem: m.item,
+      label: m.label,
+      revenue: round2(numCell(row[m.field])),
+      expense: 0
+    }))
+    .filter(x => x.revenue > 0);
+}
+
+function updateGradeSplitPreview() {
+  const list = document.getElementById('gradeSplitList');
+  const totalEl = document.getElementById('gradeSplitTotal');
+  const warn = document.getElementById('gradeSplitWarn');
+  if (!list || !totalEl) return;
+  const row = readGradeRowFromForm();
+  const items = gradeRowToItems(row);
+  const total = round2(items.reduce((s, x) => s + x.revenue, 0));
+  list.innerHTML = GRADE_REVENUE_MAP.map(m => {
+    const amt = round2(numCell(row[m.field]));
+    return `<div><span>${escapeHtml(m.label)}</span><br><b>${formatCurrency(amt)}</b></div>`;
+  }).join('');
+  totalEl.textContent = formatCurrency(total);
+  if (warn) {
+    // تنبيه لطيف لو المحصل = 0 وفيه بنود تانية، أو العكس — مش خطأ
+    const extras = round2(row.file + row.uniform + row.bus + row.application + row.course);
+    if (row.collected > 0 && extras === 0) {
+      warn.textContent = 'هيتحسب المحصل كـ «مصروفات دراسية» فقط — ضيف فايل/يونيفورم/... لو موجودين.';
+      warn.classList.remove('hidden');
+    } else if (total <= 0) {
+      warn.textContent = 'لسة مفيش إيراد متوزّع — ادخل رقم واحد على الأقل.';
+      warn.classList.remove('hidden');
+    } else {
+      warn.classList.add('hidden');
+      warn.textContent = '';
+    }
+  }
+}
+
+function bindGradeFieldPreview() {
+  const wrap = document.getElementById('manualGradeFields');
+  if (!wrap || wrap.dataset.bound) return;
+  wrap.dataset.bound = '1';
+  wrap.addEventListener('input', () => updateGradeSplitPreview());
+}
+
+function loadGradeFieldsFromSaved() {
+  const year = getSelectedManualYear();
+  const grade = document.getElementById('manualGrade')?.value || '';
+  if (!year || !grade) { clearGradeFields(); return; }
+
+  const row = manualEntries.find(e =>
+    e.entryKind === 'gradeRow' &&
+    String(e.analysisYear || e.academicYear || '') === String(year) &&
+    String(e.grade || '') === String(grade)
+  );
+  if (!row) { clearGradeFields(); return; }
+
+  const set = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v != null && v !== '' ? String(v) : '';
+  };
+  set('manualStudents', row.students);
+  set('manualDue', row.due);
+  set('manualCollected', row.collected);
+  set('manualDebtAmt', row.debt);
+  set('manualFile', row.file);
+  set('manualUniform', row.uniform);
+  set('manualBus', row.bus);
+  set('manualApplication', row.application);
+  set('manualCourse', row.course);
+  const notes = document.getElementById('manualNotes');
+  if (notes && row.notes) notes.value = row.notes;
+  updateGradeSplitPreview();
+}
+
+function onManualGradeChange() {
+  loadGradeFieldsFromSaved();
+}
+
+function updateManualYearSummary() {
+  const box = document.getElementById('manualYearSummaryList');
+  if (!box) return;
+  const year = getSelectedManualYear();
+  const entries = manualEntries.filter(e =>
+    String(e.analysisYear || e.academicYear || '') === String(year) &&
+    e.entryKind !== 'gradeRow' && e.entryKind !== 'yearSheet'
+  );
+  let gradeRev = 0, otherRev = 0, expense = 0;
+  const gradeSet = new Set();
+  entries.forEach(e => {
+    if (e.entryKind === 'gradeItem') {
+      gradeRev += numCell(e.revenue);
+      if (e.grade) gradeSet.add(e.grade);
+    } else if (e.entryKind === 'otherRev') {
+      otherRev += numCell(e.revenue);
+    } else if (e.entryKind === 'expense') {
+      expense += numCell(e.expense);
+    } else {
+      otherRev += numCell(e.revenue);
+      expense += numCell(e.expense);
+    }
+  });
+  const net = round2(gradeRev + otherRev - expense);
+  box.innerHTML = `
+    <div><span>صفوف مُدخلة</span><br><b>${gradeSet.size}</b></div>
+    <div><span>إيرادات الصفوف</span><br><b style="color:#2e7d32">${formatCurrency(round2(gradeRev))}</b></div>
+    <div><span>إيرادات أخرى</span><br><b style="color:#2e7d32">${formatCurrency(round2(otherRev))}</b></div>
+    <div><span>مصروفات</span><br><b style="color:#c62828">${formatCurrency(round2(expense))}</b></div>
+    <div style="grid-column:1/-1"><span>صافي اليدوي</span><br><b>${formatCurrency(net)}</b></div>
+  `;
+}
+
+function afterManualSaveMaybeTadkheel(analysisYear, asTadkheel) {
+  if (!asTadkheel) return;
+  tadkheelYear = analysisYear;
+  if (!isTadkheelMode()) setAnalysisMode('tadkheel');
+  else {
+    fillTadkheelYearSelect();
+    const tSel = document.getElementById('tadkheelYearSelect');
+    if (tSel) tSel.value = analysisYear;
+    onTadkheelYearChange();
+  }
+}
+
+async function deleteEntriesBatch(list) {
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = db.batch();
+    list.slice(i, i + 400).forEach(e => batch.delete(db.collection('analyticsEntries').doc(e.id)));
+    await batch.commit();
+  }
+}
+
+function buildManualBaseMeta(analysisYear, asTadkheel, extra) {
+  const yearMonth = annualYmForYear(analysisYear);
+  return {
+    schoolId,
+    schoolName: school?.name || '',
+    academicYear: analysisYear,
+    analysisYear,
+    entryMode: asTadkheel ? 'tadkheel' : 'overlay',
+    period: 'annual',
+    entryPeriod: 'annual',
+    yearMonth,
+    date: yearMonth + '-01',
+    notes: (document.getElementById('manualNotes')?.value || '').trim(),
+    createdBy: session.email,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    ...(extra || {})
+  };
+}
+
+async function saveManualGradeEntry() {
+  const analysisYear = getSelectedManualYear();
+  const grade = document.getElementById('manualGrade')?.value || '';
+  if (!analysisYear) return showManualAlert('اختار السنة الدراسية');
+  if (!grade) return showManualAlert('اختار الصف');
+
+  const row = readGradeRowFromForm();
+  row.grade = grade;
+  const notes = (document.getElementById('manualNotes')?.value || '').trim();
+  const items = gradeRowToItems(row);
+  const hasMeta = row.students > 0 || row.due > 0 || row.debt > 0;
+  if (!items.length && !hasMeta) return showManualAlert('أدخل رقم واحد على الأقل للصف');
+
+  const asTadkheel = isTadkheelMode() || analysisYear !== ACADEMIC_YEAR;
+  const btn = document.getElementById('manualSaveBtn');
+  btn.disabled = true; btn.textContent = 'جاري التوزيع والحفظ...';
+
+  try {
+    const old = manualEntries.filter(e =>
+      String(e.analysisYear || e.academicYear || '') === String(analysisYear) &&
+      String(e.grade || '') === String(grade) &&
+      (e.entryKind === 'gradeRow' || e.entryKind === 'gradeItem')
+    );
+    await deleteEntriesBatch(old);
+
+    const stage = document.getElementById('manualStage')?.value || '';
+    const baseMeta = buildManualBaseMeta(analysisYear, asTadkheel, { grade, notes });
+
+    await db.collection('analyticsEntries').add({
+      ...baseMeta,
+      entryKind: 'gradeRow',
+      paymentItem: 'إدخال صف — ' + grade,
+      revenue: 0,
+      expense: 0,
+      stage: stage || null,
+      ...row
+    });
+
+    for (const it of items) {
+      await db.collection('analyticsEntries').add({
+        ...baseMeta,
+        entryKind: 'gradeItem',
+        paymentItem: it.paymentItem,
+        revenue: it.revenue,
+        expense: 0,
+        notes: notes ? (grade + ' — ' + notes) : ('توزيع صف ' + grade)
+      });
+    }
+
+    afterManualSaveMaybeTadkheel(analysisYear, asTadkheel);
+    showManualAlert(
+      'تم حفظ صف «' + grade + '» وتوزيع ' + items.length + ' بند إيراد لسنة ' + analysisYear,
+      'success'
+    );
+    if (typeof notifyAdminActivity === 'function') {
+      notifyAdminActivity(
+        asTadkheel ? 'تدخيل إيرادات صف' : 'إدخال إيرادات صف',
+        `${grade}: ${items.length} بند — ${analysisYear}`,
+        { type: 'analytics', url: 'analytics.html' }
+      );
+    }
+    document.getElementById('manualNotes').value = '';
+  } catch (err) {
+    console.error(err);
+    showManualAlert('خطأ في الحفظ: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ وعرض التحليل';
+  }
+}
+
+async function saveManualOtherRevenue() {
+  const analysisYear = getSelectedManualYear();
+  if (!analysisYear) return showManualAlert('اختار السنة الدراسية');
+  const custom = (document.getElementById('manualOtherRevCustom')?.value || '').trim();
+  const paymentItem = normalizeAnalysisItem(custom || document.getElementById('manualOtherRevItem')?.value);
+  const amount = numCell(document.getElementById('manualOtherRevAmount')?.value);
+  if (!paymentItem || paymentItem === 'غير محدد') return showManualAlert('اختار بند الإيراد');
+  if (amount <= 0) return showManualAlert('أدخل مبلغ الإيراد');
+
+  const asTadkheel = isTadkheelMode() || analysisYear !== ACADEMIC_YEAR;
+  const btn = document.getElementById('manualSaveBtn');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+  try {
+    const baseMeta = buildManualBaseMeta(analysisYear, asTadkheel);
+    await db.collection('analyticsEntries').add({
+      ...baseMeta,
+      entryKind: 'otherRev',
+      paymentItem,
+      revenue: round2(amount),
+      expense: 0
+    });
+    selectedItem = paymentItem;
+    document.getElementById('manualOtherRevAmount').value = '';
+    document.getElementById('manualOtherRevCustom').value = '';
+    document.getElementById('manualNotes').value = '';
+    afterManualSaveMaybeTadkheel(analysisYear, asTadkheel);
+    showManualAlert('تم حفظ إيراد «' + paymentItem + '»', 'success');
+    if (typeof notifyAdminActivity === 'function') {
+      notifyAdminActivity('إدخال إيرادات أخرى', `${paymentItem}: ${formatCurrency(amount)} — ${analysisYear}`, {
+        type: 'analytics', url: 'analytics.html'
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    showManualAlert('خطأ في الحفظ: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ وعرض التحليل';
+  }
+}
+
+async function saveManualExpenseEntry() {
+  const analysisYear = getSelectedManualYear();
+  if (!analysisYear) return showManualAlert('اختار السنة الدراسية');
+  const custom = (document.getElementById('manualExpenseCustom')?.value || '').trim();
+  const paymentItem = normalizeAnalysisItem(custom || document.getElementById('manualExpenseItem')?.value);
+  const amount = numCell(document.getElementById('manualExpenseAmount')?.value);
+  if (!paymentItem || paymentItem === 'غير محدد') return showManualAlert('اختار بند المصروف');
+  if (amount <= 0) return showManualAlert('أدخل مبلغ المصروف');
+
+  const asTadkheel = isTadkheelMode() || analysisYear !== ACADEMIC_YEAR;
+  const btn = document.getElementById('manualSaveBtn');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+  try {
+    const baseMeta = buildManualBaseMeta(analysisYear, asTadkheel);
+    await db.collection('analyticsEntries').add({
+      ...baseMeta,
+      entryKind: 'expense',
+      paymentItem,
+      revenue: 0,
+      expense: round2(amount)
+    });
+    selectedItem = paymentItem;
+    document.getElementById('manualExpenseAmount').value = '';
+    document.getElementById('manualExpenseCustom').value = '';
+    document.getElementById('manualNotes').value = '';
+    afterManualSaveMaybeTadkheel(analysisYear, asTadkheel);
+    showManualAlert('تم حفظ مصروف «' + paymentItem + '»', 'success');
+    if (typeof notifyAdminActivity === 'function') {
+      notifyAdminActivity('إدخال مصروف تحليلي', `${paymentItem}: ${formatCurrency(amount)} — ${analysisYear}`, {
+        type: 'analytics', url: 'analytics.html'
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    showManualAlert('خطأ في الحفظ: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ وعرض التحليل';
+  }
+}
+
+async function saveManualForm() {
+  const type = document.getElementById('manualEntryType')?.value || 'grade';
+  if (type === 'otherRev') return saveManualOtherRevenue();
+  if (type === 'expense') return saveManualExpenseEntry();
+  return saveManualGradeEntry();
+}
+
+function annualYmForYear(label) {
+  const startY = Number(String(label || '').split('/')[0]);
+  if (!startY) return todayStr().slice(0, 7);
+  return startY + '-07';
+}
+
+function getSelectedManualYear() {
+  const sel = document.getElementById('manualYearSelect');
+  if (sel && sel.value) return sel.value;
+  return isTadkheelMode() ? tadkheelYear : ACADEMIC_YEAR;
+}
+
+function currentManualAnalysisYear() {
+  return getSelectedManualYear();
+}
+
+function fillManualYearSelect(preferredYear) {
+  const sel = document.getElementById('manualYearSelect');
+  if (!sel) return;
+  const years = listAcademicYears(14);
+  const want = preferredYear || sel.value || (isTadkheelMode() ? tadkheelYear : ACADEMIC_YEAR);
+  sel.innerHTML = years.map(y =>
+    `<option value="${escapeHtml(y)}">${escapeHtml(y)}${y === ACADEMIC_YEAR ? ' (الحالية)' : ''}</option>`
+  ).join('');
+  sel.value = years.includes(want) ? want : years[0];
+  updateManualYearHint();
+}
+
+function updateManualYearHint() {
+  const hint = document.getElementById('manualYearHint');
+  if (!hint) return;
+  const y = getSelectedManualYear();
+  if (y === ACADEMIC_YEAR) {
+    hint.textContent = 'السنة الحالية — اختار الصف وأدخل أرقامه يدويًا للمقارنة مع التحليل المباشر.';
+  } else {
+    hint.textContent = 'سنة سابقة («' + y + '») — هيتسجل كتدخيل سنوي وتقدر تحلله من وضع تدخيل.';
+  }
+}
+
+function onManualYearChange() {
+  const y = getSelectedManualYear();
+  updateManualYearHint();
+  // زامن سنة وضع التدخيل مع اختيار الإدخال
+  tadkheelYear = y;
+  const tSel = document.getElementById('tadkheelYearSelect');
+  if (tSel) {
+    if (![...tSel.options].some(o => o.value === y)) fillTadkheelYearSelect();
+    tSel.value = y;
+  }
+  const ayYm = annualYmForYear(y);
+  const dateEl = document.getElementById('manualDate');
+  if (dateEl) dateEl.value = ayYm + '-01';
+  const mSel = document.getElementById('manualMonth');
+  if (mSel) mSel.value = ayYm;
+
+  loadGradeFieldsFromSaved();
+  updateManualYearSummary();
+
+  if (isTadkheelMode()) {
+    document.getElementById('modeHint').textContent = 'وضع التدخيل: التحليل على البيانات اليدوية فقط لسنة ' + y;
+    document.getElementById('manualTableTitle').textContent = 'سجل تدخيل السنة ' + y;
+    document.getElementById('kpiManualRevSub').textContent = 'سنة ' + y;
+    document.getElementById('kpiManualExpSub').textContent = 'سنة ' + y;
+    selectedMonthYm = null;
+    scheduleRender();
+  }
+}
+
+function syncManualYearLabel() {
+  fillManualYearSelect(isTadkheelMode() ? tadkheelYear : getSelectedManualYear());
+}
+
+const CHART_COLORS = [
+  '#1a3a6b','#2e7d32','#c62828','#f57f17','#6a1b9a','#00838f',
+  '#ad1457','#4527a0','#558b2f','#ef6c00','#1565c0','#6d4c41'
+];
+
+let allTx = [];
+let allExp = [];
+let allDebts = [];
+let manualEntries = [];
+let selectedItem = null;
+let selectedMonthYm = null;
+let charts = {};
+let PERIOD_MONTHS = [];
+let dataStartYm = null;
+let dataEndYm = null;
+let unsubscribers = [];
+let lastSeenDay = localDateStr();
+let renderTimer = null;
+
+/** live = تحليل النظام الحالي | tadkheel = سنة قديمة بإدخال يدوي كامل */
+let analysisMode = 'live';
+let tadkheelYear = ACADEMIC_YEAR;
+
+function todayStr() { return localDateStr(); }
+
+function isTadkheelMode() { return analysisMode === 'tadkheel'; }
+
+function listAcademicYears(count = 12) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  let startY = m >= 7 ? y : y - 1;
+  const years = [];
+  for (let i = 0; i < count; i++) {
+    const a = startY - i;
+    years.push(a + '/' + (a + 1));
+  }
+  return years;
+}
+
+function monthsForAcademicYear(label) {
+  const startY = Number(String(label || '').split('/')[0]);
+  if (!startY) return buildPeriodMonths(todayStr().slice(0, 7), todayStr().slice(0, 7));
+  return buildPeriodMonths(startY + '-07', (startY + 1) + '-06');
+}
+
+function fillTadkheelYearSelect() {
+  const sel = document.getElementById('tadkheelYearSelect');
+  if (!sel) return;
+  const years = listAcademicYears();
+  if (!years.includes(tadkheelYear)) tadkheelYear = years[0];
+  sel.innerHTML = years.map(y =>
+    `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`
+  ).join('');
+  sel.value = tadkheelYear;
+}
+
+function getActiveManualEntries() {
+  // تجاهل وثائق الصف الخام / الشيت — التحليل على البنود المتولدة فقط
+  const usable = (e) => e && e.entryKind !== 'yearSheet' && e.entryKind !== 'gradeRow';
+  if (isTadkheelMode()) {
+    return manualEntries.filter(e =>
+      usable(e) &&
+      String(e.analysisYear || e.academicYear || '') === String(tadkheelYear)
+    );
+  }
+  return manualEntries.filter(e => {
+    if (!usable(e)) return false;
+    if (e.entryMode === 'tadkheel') return false;
+    const ay = String(e.analysisYear || e.academicYear || '');
+    if (!ay) return true;
+    return ay === String(ACADEMIC_YEAR);
+  });
+}
+
+function setAnalysisMode(mode) {
+  analysisMode = mode === 'tadkheel' ? 'tadkheel' : 'live';
+  document.body.classList.toggle('an-mode-tadkheel', isTadkheelMode());
+  document.getElementById('modeLiveBtn')?.classList.toggle('active', !isTadkheelMode());
+  document.getElementById('modeTadkheelBtn')?.classList.toggle('active', isTadkheelMode());
+
+  const hint = document.getElementById('modeHint');
+  const liveEl = document.getElementById('liveStatus');
+  const formTitle = document.getElementById('manualFormTitle');
+  const formHint = document.getElementById('manualFormHint');
+  const tableTitle = document.getElementById('manualTableTitle');
+
+  if (isTadkheelMode()) {
+    fillTadkheelYearSelect();
+    fillManualYearSelect(tadkheelYear);
+    if (hint) hint.textContent = 'وضع التدخيل: التحليل على البيانات اليدوية فقط لسنة ' + tadkheelYear;
+    if (liveEl) {
+      liveEl.textContent = '✎ تدخيل — بدون بيانات النظام الحية';
+      liveEl.style.color = '#6a1b9a';
+    }
+    if (tableTitle) tableTitle.textContent = 'سجل تدخيل السنة ' + tadkheelYear;
+    syncManualYearLabel();
+    document.getElementById('kpiManualRevLbl').textContent = 'إجمالي الإيراد المدخل';
+    document.getElementById('kpiManualExpLbl').textContent = 'إجمالي المصروف المدخل';
+    document.getElementById('kpiNetLbl').textContent = 'صافي التدخيل';
+    document.getElementById('kpiManualRevSub').textContent = 'سنة ' + tadkheelYear;
+    document.getElementById('kpiManualExpSub').textContent = 'سنة ' + tadkheelYear;
+  } else {
+    if (hint) hint.textContent = 'تحليل سنوي فقط — من أول عملية حتى اليوم، بدون تفصيل شهري';
+    if (liveEl) {
+      liveEl.textContent = '● متصل — تحديث لحظي من أول عملية حتى اليوم';
+      liveEl.style.color = 'var(--success)';
+    }
+    if (tableTitle) tableTitle.textContent = 'سجل الإدخال اليدوي (سنوي)';
+    syncManualYearLabel();
+    document.getElementById('kpiManualRevLbl').textContent = 'إيراد يدوي مُدخل';
+    document.getElementById('kpiManualExpLbl').textContent = 'مصروف يدوي مُدخل';
+    document.getElementById('kpiNetLbl').textContent = 'صافي (فعلي)';
+    document.getElementById('kpiManualRevSub').textContent = 'للتحليل';
+    document.getElementById('kpiManualExpSub').textContent = 'للتحليل';
+  }
+
+  selectedMonthYm = null;
+  fillManualStageSelect();
+  fillManualGradeSelect();
+  setManualEntryType(document.getElementById('manualEntryType')?.value || 'grade');
+  loadGradeFieldsFromSaved();
+  scheduleRender();
+}
+
+function onTadkheelYearChange() {
+  const sel = document.getElementById('tadkheelYearSelect');
+  tadkheelYear = sel?.value || tadkheelYear;
+  selectedMonthYm = null;
+  fillManualYearSelect(tadkheelYear);
+  loadGradeFieldsFromSaved();
+  if (isTadkheelMode()) {
+    document.getElementById('modeHint').textContent = 'وضع التدخيل: التحليل على البيانات اليدوية فقط لسنة ' + tadkheelYear;
+    document.getElementById('manualTableTitle').textContent = 'سجل تدخيل السنة ' + tadkheelYear;
+    document.getElementById('kpiManualRevSub').textContent = 'سنة ' + tadkheelYear;
+    document.getElementById('kpiManualExpSub').textContent = 'سنة ' + tadkheelYear;
+  }
+  scheduleRender();
+}
+
+async function clearTadkheelYear() {
+  if (!isTadkheelMode()) return;
+  const entries = manualEntries.filter(e =>
+    String(e.analysisYear || e.academicYear || '') === String(tadkheelYear)
+  );
+  if (!entries.length) {
+    showManualAlert('مفيش بيانات تدخيل للسنة دي', 'success');
+    return;
+  }
+  if (!confirm('هتتمسح كل بيانات التدخيل لسنة ' + tadkheelYear + ' (' + entries.length + ' سجل). متأكد؟')) return;
+  try {
+    const batchSize = 400;
+    for (let i = 0; i < entries.length; i += batchSize) {
+      const batch = db.batch();
+      entries.slice(i, i + batchSize).forEach(e => batch.delete(db.collection('analyticsEntries').doc(e.id)));
+      await batch.commit();
+    }
+    clearGradeFields();
+    showManualAlert('اتمسحت بيانات التدخيل — ابدأ الإدخال من جديد', 'success');
+    if (typeof notifyAdminActivity === 'function') {
+      notifyAdminActivity('مسح تدخيل تحليلي', tadkheelYear, { type: 'analytics_clear', url: 'analytics.html' });
+    }
+  } catch (err) {
+    console.error(err);
+    showManualAlert('فشل المسح: ' + err.message);
+  }
+}
+
+function buildPeriodMonths(startYm, endYm) {
+  const nowYm = todayStr().slice(0, 7);
+  let from = startYm || nowYm;
+  let to = endYm || nowYm;
+  if (from > to) from = to;
+  const labels = [];
+  let [y, m] = from.split('-').map(Number);
+  const [ey, em] = to.split('-').map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    const d = new Date(y, m - 1, 1);
+    const ym = y + '-' + String(m).padStart(2, '0');
+    labels.push({
+      ym,
+      year: y,
+      month: m,
+      label: d.toLocaleDateString('ar-EG', { month: 'long' }),
+      short: d.toLocaleDateString('ar-EG', { month: 'short', year: '2-digit' })
+    });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return labels.length ? labels : [{
+    ym: nowYm,
+    year: Number(nowYm.slice(0, 4)),
+    month: Number(nowYm.slice(5, 7)),
+    label: new Date().toLocaleDateString('ar-EG', { month: 'long' }),
+    short: new Date().toLocaleDateString('ar-EG', { month: 'short' })
+  }];
+}
+
+function refreshPeriodMonths() {
+  if (isTadkheelMode()) {
+    PERIOD_MONTHS = monthsForAcademicYear(tadkheelYear);
+    dataStartYm = PERIOD_MONTHS[0]?.ym || null;
+    dataEndYm = PERIOD_MONTHS[PERIOD_MONTHS.length - 1]?.ym || null;
+    document.getElementById('ayLabel').textContent = 'تدخيل سنة ' + tadkheelYear;
+    document.getElementById('printAy').textContent = 'تدخيل — ' + tadkheelYear;
+    return;
+  }
+
+  const today = todayStr();
+  const endYm = today.slice(0, 7);
+  let startYm = endYm;
+  const consider = (dateStr) => {
+    if (!dateStr || String(dateStr).length < 7) return;
+    if (String(dateStr) > today) return;
+    const ym = String(dateStr).slice(0, 7);
+    if (ym < startYm) startYm = ym;
+  };
+  allTx.forEach(t => consider(t.date));
+  allExp.forEach(e => consider(e.date));
+  getActiveManualEntries().forEach(e => consider(e.date || e.yearMonth));
+
+  dataStartYm = startYm;
+  dataEndYm = endYm;
+  PERIOD_MONTHS = buildPeriodMonths(startYm, endYm);
+
+  const startLabel = formatDate(startYm + '-01');
+  const endLabel = formatDate(today);
+  document.getElementById('ayLabel').textContent = startLabel + '  ←  ' + endLabel;
+  document.getElementById('printAy').textContent = startLabel + ' حتى ' + endLabel;
+}
+
+function isInAnalysisRange(dateStr) {
+  if (!dateStr) return false;
+  if (isTadkheelMode()) {
+    const ym = String(dateStr).slice(0, 7);
+    return PERIOD_MONTHS.some(m => m.ym === ym);
+  }
+  return String(dateStr) <= todayStr();
+}
+
+function ensureMonthBucket(s, ym) {
+  if (!ym) return;
+  if (!s.byMonth[ym]) s.byMonth[ym] = { actualRev: 0, manualRev: 0, manualExp: 0 };
+}
+
+/** توزيع مبلغ التحصيل على البنود بنسبة netPrice + توحيد الأسماء للتحليل */
+function allocateTxAmounts(d) {
+  const paidAmount = Number(d.amount) || 0;
+  const rows = [];
+
+  // المدفوع فعلاً في كل بند بعد الاستردادات (firebase-config.js → txItemAmounts)
+  if (typeof txItemAmounts === 'function' && Array.isArray(d.paymentItems) && d.paymentItems.length > 0) {
+    const nets = d.paymentItems.map(pi => (pi && typeof pi === 'object')
+      ? (pi.netPrice != null ? Number(pi.netPrice) || 0 : (Number(pi.price) || 0) * (1 - (Number(pi.discount) || 0) / 100))
+      : 0);
+    txItemAmounts(d).forEach((x, i) => { if (x.item) rows.push({ item: x.item, amount: x.amount, due: nets[i] || 0 }); });
+  } else
+
+  if (Array.isArray(d.paymentItems) && d.paymentItems.length > 0) {
+    const itemNetPrices = d.paymentItems.map(pi => {
+      if (typeof pi === 'object' && pi.item) {
+        const price = Number(pi.price) || 0;
+        const disc  = Number(pi.discount) || 0;
+        return { item: String(pi.item).trim(), net: Number(pi.netPrice) || (price * (1 - disc / 100)) };
+      }
+      return { item: String(pi).trim(), net: 0 };
+    }).filter(x => x.item);
+
+    const totalNet = itemNetPrices.reduce((s, x) => s + x.net, 0);
+    if (totalNet > 0) {
+      let assigned = 0;
+      itemNetPrices.forEach((x, idx) => {
+        const amt = idx === itemNetPrices.length - 1
+          ? Math.round((paidAmount - assigned) * 100) / 100
+          : Math.round(paidAmount * (x.net / totalNet) * 100) / 100;
+        if (idx < itemNetPrices.length - 1) assigned += amt;
+        rows.push({ item: x.item, amount: amt, due: x.net });
+      });
+    } else {
+      const share = paidAmount / itemNetPrices.length;
+      itemNetPrices.forEach(x => rows.push({ item: x.item, amount: share, due: 0 }));
+    }
+  } else {
+    const itemStr = String(d.paymentItem || '').trim();
+    if (!itemStr) {
+      rows.push({ item: 'غير محدد', amount: paidAmount, due: Number(d.totalDue) || 0 });
+    } else if (itemStr.includes('+')) {
+      const parts = itemStr.split('+').map(s => s.trim()).filter(Boolean);
+      const share = paidAmount / parts.length;
+      const dueShare = (Number(d.totalDue) || 0) / parts.length;
+      parts.forEach(item => rows.push({ item, amount: share, due: dueShare }));
+    } else {
+      rows.push({ item: itemStr, amount: paidAmount, due: Number(d.totalDue) || 0 });
+    }
+  }
+
+  // توحيد + دمج الأقساط + استبعاد الامتحانات (تحليل فقط)
+  const merged = {};
+  rows.forEach(r => {
+    const item = normalizeAnalysisItem(r.item);
+    if (isExcludedAnalysisItem(item)) return;
+    if (!merged[item]) merged[item] = { item, amount: 0, due: 0 };
+    merged[item].amount += Number(r.amount) || 0;
+    merged[item].due += Number(r.due) || 0;
+  });
+  return Object.values(merged).map(r => ({
+    item: r.item,
+    amount: Math.round((Number(r.amount) || 0) * 100) / 100,
+    due: Math.round((Number(r.due) || 0) * 100) / 100
+  }));
+}
+
+function dateToYm(dateStr) {
+  if (!dateStr || dateStr.length < 7) return '';
+  return dateStr.slice(0, 7);
+}
+
+function getAnalysisItems() {
+  // قائمة التحليل: بدون قسط 1/2/3 وبدون امتحانات — الأقساط متدمجة في مصروفات دراسية
+  const base = PAYMENT_ITEMS.filter(i =>
+    i !== 'مصروفات - قسط 1' &&
+    i !== 'مصروفات - قسط 2' &&
+    i !== 'امتحانات'
+  );
+  if (!base.includes('مصروفات دراسية')) base.unshift('مصروفات دراسية');
+  if (!base.includes('أبليكيشن')) base.push('أبليكيشن');
+  MANUAL_OTHER_REV_ITEMS.forEach(i => { if (!base.includes(i)) base.push(i); });
+  MANUAL_EXPENSE_ITEMS.forEach(i => { if (!base.includes(i)) base.push(i); });
+  MANUAL_ONLY_ITEMS.forEach(i => { if (!base.includes(i)) base.push(i); });
+
+  if (schoolId === 'cardiff' && !base.includes('سمر كورس')) {
+    base.push('سمر كورس');
+  }
+
+  const fromData = new Set();
+  if (!isTadkheelMode()) {
+    allTx.forEach(tx => allocateTxAmounts(tx).forEach(r => fromData.add(r.item)));
+  }
+  getActiveManualEntries().forEach(e => {
+    if (e.paymentItem) fromData.add(normalizeAnalysisItem(e.paymentItem));
+  });
+  fromData.forEach(i => {
+    const n = normalizeAnalysisItem(i);
+    if (!n || isExcludedAnalysisItem(n)) return;
+    if (!base.includes(n)) base.push(n);
+  });
+  return base;
+}
+
+function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+function showManualAlert(msg, type) {
+  const el = document.getElementById('manualAlert');
+  el.className = 'alert alert-' + (type || 'error');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 4000);
+}
+
+function emptyItemStat(name) {
+  const s = {
+    name,
+    actualRev: 0, actualDue: 0, txCount: 0,
+    manualRev: 0, manualExp: 0, manualCount: 0,
+    byMonth: {},
+    payTypes: {},
+    txs: []
+  };
+  PERIOD_MONTHS.forEach(m => { s.byMonth[m.ym] = { actualRev: 0, manualRev: 0, manualExp: 0 }; });
+  return s;
+}
+
+// ── تجميع البيانات (مباشر = نظام حي | تدخيل = يدوي فقط) ──
+function buildItemStats(filterYm) {
+  const activeManual = getActiveManualEntries();
+  const items = getAnalysisItems();
+  // في التدخيل: ضم بنود اللي اتدخلت حتى لو مش في القائمة الأساسية
+  activeManual.forEach(e => {
+    const item = normalizeAnalysisItem(e.paymentItem);
+    if (item && !isExcludedAnalysisItem(item) && !items.includes(item)) items.push(item);
+  });
+  const map = {};
+  items.forEach(name => { map[name] = emptyItemStat(name); });
+
+  // وضع التدخيل: نتجاهل التحصيل/المصروف/المديونيات الحية تمامًا
+  if (!isTadkheelMode()) {
+    allTx.forEach(tx => {
+      if (tx.isDebtSettlement) return;
+      if (!isInAnalysisRange(tx.date)) return;
+      const ym = dateToYm(tx.date);
+      if (filterYm && ym !== filterYm) return;
+
+      allocateTxAmounts(tx).forEach(row => {
+        const item = row.item; // متوحّد من allocateTxAmounts
+        if (!item || isExcludedAnalysisItem(item)) return;
+        if (!map[item]) map[item] = emptyItemStat(item);
+        const s = map[item];
+        s.actualRev += row.amount;
+        s.actualDue += row.due;
+        s.txCount += 1;
+        ensureMonthBucket(s, ym);
+        s.byMonth[ym].actualRev += row.amount;
+        const pt = tx.paymentTypeName || tx.paymentType || 'أخرى';
+        s.payTypes[pt] = (s.payTypes[pt] || 0) + row.amount;
+        s.txs.push({
+          id: tx.id,
+          date: tx.date,
+          studentName: tx.studentName,
+          amount: row.amount,
+          grade: tx.grade,
+          paymentType: pt,
+          receiptNumber: tx.receiptNumber,
+          isSettlement: false
+        });
+      });
+    });
+
+    allTx.filter(tx => tx.isDebtSettlement).forEach(tx => {
+      if (!isInAnalysisRange(tx.date)) return;
+      const ym = dateToYm(tx.date);
+      if (filterYm && ym !== filterYm) return;
+      const item = normalizeAnalysisItem(
+        String(tx.paymentItem || 'تسوية مديونية').split('+')[0].trim() || 'تسوية مديونية'
+      );
+      if (!item || isExcludedAnalysisItem(item)) return;
+      if (!map[item]) map[item] = emptyItemStat(item);
+      const s = map[item];
+      const amt = Number(tx.amount) || 0;
+      s.actualRev += amt;
+      s.txCount += 1;
+      ensureMonthBucket(s, ym);
+      s.byMonth[ym].actualRev += amt;
+      const pt = tx.paymentTypeName || tx.paymentType || 'أخرى';
+      s.payTypes[pt] = (s.payTypes[pt] || 0) + amt;
+      s.txs.push({
+        id: tx.id, date: tx.date, studentName: tx.studentName, amount: amt,
+        grade: tx.grade, paymentType: pt, receiptNumber: tx.receiptNumber, isSettlement: true
+      });
+    });
+  }
+
+  activeManual.forEach(e => {
+    const item = normalizeAnalysisItem(e.paymentItem);
+    if (!item || isExcludedAnalysisItem(item)) return;
+    const isAnnual = e.period === 'annual' || e.entryPeriod === 'annual';
+    const ym = e.yearMonth || dateToYm(e.date);
+    // الإدخال السنوي يظهر في إجمالي السنة حتى لو فيه فلتر شهر
+    if (!isAnnual) {
+      if (!isInAnalysisRange(e.date || (ym ? ym + '-01' : ''))) return;
+      if (filterYm && ym !== filterYm) return;
+    } else if (isTadkheelMode()) {
+      const ay = String(e.analysisYear || e.academicYear || '');
+      if (ay && ay !== String(tadkheelYear)) return;
+    }
+    if (!map[item]) map[item] = emptyItemStat(item);
+    const s = map[item];
+    const rev = Number(e.revenue) || 0;
+    const exp = Number(e.expense) || 0;
+    s.manualRev += rev;
+    s.manualExp += exp;
+    s.manualCount += 1;
+    // للإدخال السنوي: حطّه على أول شهر في الفترة للرسم البياني
+    const bucketYm = isAnnual
+      ? (PERIOD_MONTHS[0]?.ym || ym || annualYmForYear(currentManualAnalysisYear()))
+      : ym;
+    ensureMonthBucket(s, bucketYm);
+    if (bucketYm && s.byMonth[bucketYm]) {
+      s.byMonth[bucketYm].manualRev += rev;
+      s.byMonth[bucketYm].manualExp += exp;
+    }
+  });
+
+  Object.values(map).forEach(s => {
+    s.actualRev = round2(s.actualRev);
+    s.actualDue = round2(s.actualDue);
+    s.manualRev = round2(s.manualRev);
+    s.manualExp = round2(s.manualExp);
+  });
+
+  return map;
+}
+
+// استرداد مربوط بدفعة: مبلغه اتخصم من الدفعة نفسها (الإيراد قل) — لو اتحسب كمصروف كمان يبقى اتخصم مرتين
+function refundAlreadyInRevenue(e) {
+  return e && e.category === 'refund' && !!e.linkedTransactionId;
+}
+
+function totalSystemExpenses(filterYm) {
+  if (isTadkheelMode()) return 0;
+  return round2(allExp.reduce((s, e) => {
+    if (!isInAnalysisRange(e.date)) return s;
+    if (refundAlreadyInRevenue(e)) return s;
+    const ym = dateToYm(e.date);
+    if (filterYm && ym !== filterYm) return s;
+    return s + (Number(e.amount) || 0);
+  }, 0));
+}
+
+function remainingDebts() {
+  if (isTadkheelMode()) return { rem: 0, cnt: 0 };
+  let rem = 0, cnt = 0;
+  allDebts.forEach(d => {
+    const r = Number(d.remaining) || 0;
+    if (r > 0) { rem += r; cnt++; }
+  });
+  return { rem: round2(rem), cnt };
+}
+
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    refreshPeriodMonths();
+    // لو الشهر المختار اتمسح من الفترة (نادر) رجّع للكل
+    if (selectedMonthYm && !PERIOD_MONTHS.some(m => m.ym === selectedMonthYm)) {
+      selectedMonthYm = null;
+    }
+    fillManualItemSelect();
+    fillMonthSelects();
+    renderAll();
+  }, 80);
+}
+
+function stopLiveSync() {
+  unsubscribers.forEach(u => { try { u(); } catch (_) {} });
+  unsubscribers = [];
+}
+
+/** تحميل لحظي: من أول عملية حتى اليوم — أي إضافة/تعديل/حذف يحدّث التحليل */
+function startLiveSync() {
+  stopLiveSync();
+  const liveEl = document.getElementById('liveStatus');
+  if (liveEl) {
+    liveEl.textContent = '⏳ جاري الاتصال...';
+    liveEl.style.color = 'var(--text-light)';
+  }
+
+  const onErr = (label) => (err) => {
+    console.error(label, err);
+    if (liveEl) {
+      liveEl.textContent = '⚠ انقطع التحديث اللحظي — استخدم «تحديث الآن»';
+      liveEl.style.color = 'var(--danger)';
+    }
+  };
+
+  unsubscribers.push(
+    db.collection('transactions').where('schoolId', '==', schoolId)
+      .onSnapshot(snap => {
+        const today = todayStr();
+        allTx = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(t => t.date && String(t.date) <= today);
+        // حدّث قائمة الصفوف لو ظاهرة صفوف جديدة من التحصيل
+        if (!(document.getElementById('manualStage')?.value)) fillManualGradeSelect();
+        scheduleRender();
+      }, onErr('transactions'))
+  );
+
+  unsubscribers.push(
+    db.collection('expenses').where('schoolId', '==', schoolId)
+      .onSnapshot(snap => {
+        const today = todayStr();
+        allExp = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(e => e.date && String(e.date) <= today);
+        scheduleRender();
+      }, onErr('expenses'))
+  );
+
+  unsubscribers.push(
+    db.collection('debts').where('schoolId', '==', schoolId)
+      .onSnapshot(snap => {
+        allDebts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        scheduleRender();
+      }, onErr('debts'))
+  );
+
+  unsubscribers.push(
+    db.collection('analyticsEntries').where('schoolId', '==', schoolId)
+      .onSnapshot(snap => {
+        const today = todayStr();
+        manualEntries = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(e => {
+            // بيانات التدخيل لسنين قديمة تفضل ظاهرة حتى لو تاريخها قديم جدًا
+            if (e.entryMode === 'tadkheel') return true;
+            const d = e.date || (e.yearMonth ? e.yearMonth + '-01' : '');
+            return !d || String(d) <= today;
+          })
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        loadGradeFieldsFromSaved();
+        scheduleRender();
+        if (liveEl && !isTadkheelMode()) {
+          liveEl.textContent = '● متصل — تحديث لحظي من أول عملية حتى اليوم';
+          liveEl.style.color = 'var(--success)';
+        }
+      }, onErr('analyticsEntries'))
+  );
+}
+
+function forceRefresh() {
+  syncManualYearLabel();
+  const ayYm = annualYmForYear(currentManualAnalysisYear());
+  if (document.getElementById('manualDate')) document.getElementById('manualDate').value = ayYm + '-01';
+  startLiveSync();
+  showManualAlert('تم إعادة مزامنة البيانات', 'success');
+}
+
+function fillManualItemSelect() {
+  // القوائم اتقطعت: إيرادات أخرى / مصروفات
+  fillOtherRevItemSelect();
+  fillExpenseItemSelect();
+}
+
+function fillMonthSelects() {
+  if (!PERIOD_MONTHS.length) refreshPeriodMonths();
+  syncManualYearLabel();
+
+  // التحليل سنوي فقط — التاريخ الداخلي متزامن مع بداية السنة
+  const sel = document.getElementById('manualMonth');
+  if (sel) {
+    const ayYm = annualYmForYear(currentManualAnalysisYear());
+    sel.innerHTML = `<option value="${ayYm}">سنوي</option>`;
+    sel.value = ayYm;
+  }
+  const dateEl = document.getElementById('manualDate');
+  if (dateEl) dateEl.value = (sel?.value || annualYmForYear(currentManualAnalysisYear())) + '-01';
+  // مفيش فلتر شهور — التحليل سنوي فقط
+  selectedMonthYm = null;
+}
+
+function setMonthFilter() {
+  selectedMonthYm = null;
+  fillMonthSelects();
+  renderAll();
+}
+
+function selectItem(name) {
+  selectedItem = selectedItem === name ? null : name;
+  renderAll();
+}
+
+function renderAll() {
+  updateManualYearSummary();
+  updateGradeSplitPreview();
+  selectedMonthYm = null; // التحليل سنوي فقط
+  const stats = buildItemStats(null);
+  const items = getAnalysisItems();
+  const sysExp = totalSystemExpenses(null);
+  const debts = remainingDebts();
+
+  let actualRev = 0, manualRev = 0, manualExp = 0, txCount = 0;
+  items.forEach(name => {
+    const s = stats[name];
+    if (!s) return;
+    actualRev += s.actualRev;
+    manualRev += s.manualRev;
+    manualExp += s.manualExp;
+    txCount += s.txCount;
+  });
+  actualRev = round2(actualRev);
+  manualRev = round2(manualRev);
+  manualExp = round2(manualExp);
+
+  document.getElementById('kpiActualRev').textContent = formatCurrency(actualRev);
+  document.getElementById('kpiActualExp').textContent = formatCurrency(sysExp);
+  document.getElementById('kpiManualRev').textContent = formatCurrency(manualRev);
+  document.getElementById('kpiManualExp').textContent = formatCurrency(manualExp);
+  if (isTadkheelMode()) {
+    document.getElementById('kpiNet').textContent = formatCurrency(manualRev - manualExp);
+    document.getElementById('kpiRate').textContent =
+      getActiveManualEntries().length + ' إدخال • سنة ' + tadkheelYear;
+  } else {
+    document.getElementById('kpiNet').textContent = formatCurrency(actualRev - sysExp);
+    const rate = actualRev + debts.rem > 0 ? Math.round(actualRev / (actualRev + debts.rem) * 100) : 0;
+    document.getElementById('kpiRate').textContent = 'نسبة التحصيل التقريبية: ' + rate + '%';
+  }
+  document.getElementById('kpiTxCount').textContent = txCount + ' توزيع بند';
+  document.getElementById('kpiExpCount').textContent = allExp.filter(e => {
+    if (!isInAnalysisRange(e.date)) return false;
+    if (refundAlreadyInRevenue(e)) return false;
+    const ym = dateToYm(e.date);
+    if (selectedMonthYm && ym !== selectedMonthYm) return false;
+    return true;
+  }).length + ' مصروف';
+  document.getElementById('kpiDebt').textContent = formatCurrency(debts.rem);
+  document.getElementById('kpiDebtCount').textContent = debts.cnt + ' سجل مفتوح';
+
+  document.getElementById('selectedItemBadge').textContent = selectedItem || 'كل البنود';
+
+  // بطاقات البنود
+  const grid = document.getElementById('itemsGrid');
+  grid.innerHTML = items.map((name, idx) => {
+    const s = stats[name] || { actualRev: 0, manualRev: 0, txCount: 0, manualCount: 0 };
+    const mainAmt = isTadkheelMode() ? s.manualRev : s.actualRev;
+    const cntTxt = isTadkheelMode()
+      ? ((s.manualCount || 0) + ' إدخال • مصروف ' + formatCurrency(s.manualExp || 0))
+      : (s.txCount + ' عملية' + (s.manualCount ? ' • يدوي: ' + s.manualCount : ''));
+    return `<div class="an-item ${selectedItem === name ? 'active' : ''}" data-item-idx="${idx}">
+      <div class="name">${escapeHtml(name)}</div>
+      <div class="amt">${formatCurrency(mainAmt)}</div>
+      <div class="cnt">${cntTxt}</div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.an-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.getAttribute('data-item-idx'));
+      selectItem(items[idx]);
+    });
+  });
+
+  renderItemDetail(stats);
+  renderManualTable();
+  renderCharts(stats, sysExp);
+}
+
+function renderItemDetail(stats) {
+  const body = document.getElementById('itemDetailBody');
+  if (!selectedItem) {
+    body.innerHTML = '<div class="an-empty">اختر بندًا من الأعلى لعرض تفاصيله السنوية</div>';
+    return;
+  }
+  const s = stats[selectedItem];
+  if (!s) {
+    body.innerHTML = '<div class="an-empty">لا توجد بيانات لهذا البند</div>';
+    return;
+  }
+
+  const yearLabel = isTadkheelMode()
+    ? ('تدخيل — ' + tadkheelYear)
+    : ('السنة الدراسية — ' + ACADEMIC_YEAR);
+
+  const recentTx = [...s.txs].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40);
+  const txRows = recentTx.length
+    ? recentTx.map(t => `<tr>
+        <td class="text-sm">${escapeHtml(t.date || '')}</td>
+        <td>${escapeHtml(t.studentName || '')}${t.isSettlement ? ' <span class="badge badge-primary">تسوية</span>' : ''}</td>
+        <td class="text-sm">${escapeHtml(t.grade || '')}</td>
+        <td style="font-weight:700;color:#2e7d32">${formatCurrency(t.amount)}</td>
+        <td class="text-sm">${escapeHtml(t.paymentType || '')}</td>
+        <td class="text-sm text-muted">${escapeHtml(t.receiptNumber || '')}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6"><div class="an-empty">لا تحصيل مسجّل على هذا البند في السنة</div></td></tr>';
+
+  body.innerHTML = `
+    <div class="an-detail-head">
+      <strong style="font-size:1.05rem">${escapeHtml(selectedItem)}</strong>
+      <span class="an-badge">${escapeHtml(yearLabel)}</span>
+    </div>
+    <div class="an-kpis" style="margin-bottom:1rem">
+      <div class="an-kpi rev"><div class="lbl">إيراد فعلي (سنوي)</div><div class="val" style="font-size:1.05rem">${formatCurrency(s.actualRev)}</div></div>
+      <div class="an-kpi"><div class="lbl">مستحق (من البنود)</div><div class="val" style="font-size:1.05rem">${formatCurrency(s.actualDue)}</div></div>
+      <div class="an-kpi rev"><div class="lbl">إيراد يدوي (سنوي)</div><div class="val" style="font-size:1.05rem">${formatCurrency(s.manualRev)}</div></div>
+      <div class="an-kpi exp"><div class="lbl">مصروف يدوي (سنوي)</div><div class="val" style="font-size:1.05rem">${formatCurrency(s.manualExp)}</div></div>
+      <div class="an-kpi net"><div class="lbl">صافي تحليلي</div><div class="val" style="font-size:1.05rem">${formatCurrency(s.actualRev + s.manualRev - s.manualExp)}</div></div>
+    </div>
+    ${isTadkheelMode() ? '' : `
+    <h4 style="font-size:0.85rem;margin-bottom:0.5rem">آخر التحصيلات على البند (${recentTx.length})</h4>
+    <div class="table-wrapper" style="max-height:280px;overflow:auto">
+      <table class="data-table">
+        <thead><tr><th>التاريخ</th><th>الطالب</th><th>الصف</th><th>المبلغ</th><th>طريقة الدفع</th><th>إيصال</th></tr></thead>
+        <tbody>${txRows}</tbody>
+      </table>
+    </div>`}
+  `;
+}
+
+function renderManualTable() {
+  const tbody = document.getElementById('manualTableBody');
+  let rows = getActiveManualEntries().filter(e => !isExcludedAnalysisItem(e.paymentItem));
+  if (selectedItem) {
+    rows = rows.filter(e => normalizeAnalysisItem(e.paymentItem) === selectedItem);
+  }
+  // الإدخال سنوي — بدون فلتر شهر
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="an-empty">' +
+      (isTadkheelMode() ? 'مفيش تدخيل للسنة دي بعد — ابدأ الإدخال من النموذج' : 'لا توجد إدخالات يدوية بعد') +
+      '</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((e, i) => {
+    const rev = Number(e.revenue) || 0;
+    const exp = Number(e.expense) || 0;
+    const item = normalizeAnalysisItem(e.paymentItem);
+    const isAnnual = e.period === 'annual' || e.entryPeriod === 'annual';
+    const periodLabel = isAnnual
+      ? ('سنوي — ' + (e.analysisYear || e.academicYear || currentManualAnalysisYear()))
+      : (() => {
+          const ym = e.yearMonth || dateToYm(e.date);
+          const mLabel = PERIOD_MONTHS.find(m => m.ym === ym);
+          return mLabel ? mLabel.label : ym;
+        })();
+    return `<tr>
+      <td class="text-sm text-muted">${i + 1}</td>
+      <td>${escapeHtml(e.date || '')}</td>
+      <td>${escapeHtml(periodLabel)}</td>
+      <td><strong>${escapeHtml(item || '')}</strong></td>
+      <td style="color:#2e7d32;font-weight:700">${formatCurrency(rev)}</td>
+      <td style="color:#c62828;font-weight:700">${formatCurrency(exp)}</td>
+      <td style="font-weight:800">${formatCurrency(rev - exp)}</td>
+      <td class="text-sm">${escapeHtml(e.notes || '—')}</td>
+      <td class="no-print"><button class="btn btn-sm" style="color:var(--danger)" onclick="deleteManual('${escapeHtml(e.id)}')">حذف</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function renderCharts(stats, sysExp) {
+  const items = getAnalysisItems().filter(n => {
+    const s = stats[n];
+    return s && (s.actualRev > 0 || s.manualRev > 0 || s.manualExp > 0);
+  });
+
+  // Pie — إيراد فعلي (مباشر) أو إيراد التدخيل
+  destroyChart('pie');
+  const pieCtx = document.getElementById('chartItemsPie');
+  const pieTitle = pieCtx?.closest('.an-chart-card')?.querySelector('h3');
+  if (pieTitle) {
+    pieTitle.textContent = isTadkheelMode()
+      ? 'توزيع الإيراد المدخل حسب البند'
+      : 'توزيع الإيراد الفعلي حسب البند';
+  }
+  charts.pie = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: items.map(i => i),
+      datasets: [{
+        data: items.map(i => isTadkheelMode() ? stats[i].manualRev : stats[i].actualRev),
+        backgroundColor: items.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 11 }, boxWidth: 12 } } }
+    }
+  });
+
+  // Manual bars
+  destroyChart('manual');
+  charts.manual = new Chart(document.getElementById('chartManualBars'), {
+    type: 'bar',
+    data: {
+      labels: items,
+      datasets: [
+        { label: 'إيراد يدوي', data: items.map(i => stats[i].manualRev), backgroundColor: '#2e7d32aa' },
+        { label: 'مصروف يدوي', data: items.map(i => stats[i].manualExp), backgroundColor: '#c62828aa' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { font: { family: 'Cairo' } } } },
+      scales: {
+        x: { ticks: { font: { family: 'Cairo', size: 10 }, maxRotation: 45 } },
+        y: { beginAtZero: true, ticks: { font: { family: 'Cairo', size: 10 } } }
+      }
+    }
+  });
+
+  // ملخص سنوي إجمالي (مش شهري)
+  let totalActual = 0, totalManRev = 0, totalManExp = 0;
+  Object.values(stats).forEach(s => {
+    totalActual += s.actualRev || 0;
+    totalManRev += s.manualRev || 0;
+    totalManExp += s.manualExp || 0;
+  });
+  totalActual = round2(totalActual);
+  totalManRev = round2(totalManRev);
+  totalManExp = round2(totalManExp);
+  const totalSysExp = round2(sysExp || 0);
+
+  destroyChart('year');
+  const yearTitle = document.getElementById('chartYearLine')?.closest('.an-chart-card')?.querySelector('h3');
+  if (yearTitle) {
+    yearTitle.textContent = isTadkheelMode()
+      ? 'ملخص سنوي للتدخيل — إيراد / مصروف'
+      : 'ملخص سنوي — إيراد فعلي / مصروف فعلي / إيراد يدوي / مصروف يدوي';
+  }
+  const yearLabels = isTadkheelMode()
+    ? ['إيراد مدخل', 'مصروف مدخل', 'صافي']
+    : ['إيراد فعلي', 'مصروف فعلي', 'إيراد يدوي', 'مصروف يدوي', 'صافي تحليلي'];
+  const yearData = isTadkheelMode()
+    ? [totalManRev, totalManExp, round2(totalManRev - totalManExp)]
+    : [totalActual, totalSysExp, totalManRev, totalManExp, round2(totalActual + totalManRev - totalManExp - totalSysExp)];
+  const yearColors = isTadkheelMode()
+    ? ['#2e7d32', '#c62828', '#1a3a6b']
+    : ['#2e7d32', '#c62828', '#1565c0', '#ef6c00', '#1a3a6b'];
+
+  charts.year = new Chart(document.getElementById('chartYearLine'), {
+    type: 'bar',
+    data: {
+      labels: yearLabels,
+      datasets: [{
+        label: 'إجمالي السنة',
+        data: yearData,
+        backgroundColor: yearColors
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { family: 'Cairo', size: 11 } } },
+        y: { beginAtZero: true, ticks: { font: { family: 'Cairo', size: 10 } } }
+      }
+    }
+  });
+
+  // Compare selected item
+  destroyChart('compare');
+  const cmpItem = selectedItem || items[0];
+  const cs = cmpItem ? stats[cmpItem] : null;
+  charts.compare = new Chart(document.getElementById('chartCompare'), {
+    type: 'bar',
+    data: {
+      labels: ['إيراد فعلي', 'إيراد يدوي', 'مصروف يدوي', 'صافي تحليلي'],
+      datasets: [{
+        label: cmpItem || '—',
+        data: cs ? [
+          cs.actualRev, cs.manualRev, cs.manualExp,
+          round2(cs.actualRev + cs.manualRev - cs.manualExp)
+        ] : [0, 0, 0, 0],
+        backgroundColor: ['#2e7d32', '#1565c0', '#c62828', '#1a3a6b']
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        title: { display: true, text: cmpItem ? ('البند: ' + cmpItem) : 'اختر بندًا', font: { family: 'Cairo', size: 13 } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { font: { family: 'Cairo', size: 10 } } } }
+    }
+  });
+
+  // Payment types
+  const payMap = {};
+  Object.values(stats).forEach(s => {
+    Object.entries(s.payTypes || {}).forEach(([k, v]) => { payMap[k] = (payMap[k] || 0) + v; });
+  });
+  const payLabels = Object.keys(payMap);
+  destroyChart('pay');
+  charts.pay = new Chart(document.getElementById('chartPayTypes'), {
+    type: 'pie',
+    data: {
+      labels: payLabels.length ? payLabels : ['لا بيانات'],
+      datasets: [{
+        data: payLabels.length ? payLabels.map(k => round2(payMap[k])) : [1],
+        backgroundColor: payLabels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length])
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 11 } } } }
+    }
+  });
+}
+
+async function saveManualEntry() {
+  // توافق قديم — التحويل للنظام الجديد (إيرادات صف / إيرادات أخرى / مصروفات)
+  return saveManualForm();
+}
+
+async function deleteManual(id) {
+  if (!confirm('حذف هذا الإدخال اليدوي؟')) return;
+  try {
+    await db.collection('analyticsEntries').doc(id).delete();
+    if (typeof notifyAdminActivity === 'function') {
+      notifyAdminActivity('حذف إدخال تحليلي', id, { type: 'analytics_delete', url: 'analytics.html' });
+    }
+  } catch (err) {
+    alert('خطأ: ' + err.message);
+  }
+}
+
+function printItemDetail() {
+  if (!selectedItem) { alert('اختر بندًا أولاً'); return; }
+  window.print();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  تصدير Excel احترافي — شيتات متعددة + رسوم + ألوان المدرسة
+// ═══════════════════════════════════════════════════════════
+function loadExcelJS() {
+  return new Promise((resolve, reject) => {
+    if (typeof ExcelJS !== 'undefined') return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('فشل تحميل مكتبة Excel'));
+    document.head.appendChild(s);
+  });
+}
+
+async function fetchAsBuffer(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+function canvasToPngBuffer(canvas) {
+  if (!canvas) return null;
+  try {
+    const dataUrl = canvas.toDataURL('image/png');
+    const b64 = dataUrl.split(',')[1];
+    if (!b64) return null;
+    const bin = atob(b64);
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return buf;
+  } catch {
+    return null;
+  }
+}
+
+function waitFrames(ms = 350) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function exportAnalyticsExcel() {
+  const btn = document.getElementById('exportAnalyticsExcelBtn');
+  const prevTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري تجهيز الشيت...'; }
+
+  const savedMonth = selectedMonthYm;
+  const savedItem = selectedItem;
+
+  try {
+    await loadExcelJS();
+
+    // صدّر الفترة الكاملة دائمًا (كل التفاصيل)
+    selectedMonthYm = null;
+    selectedItem = null;
+    refreshPeriodMonths();
+    fillMonthSelects();
+    renderAll();
+    await waitFrames(450);
+
+    const stats = buildItemStats(null);
+    const items = getAnalysisItems();
+    const sysExp = totalSystemExpenses(null);
+    const debts = remainingDebts();
+
+    let actualRev = 0, manualRev = 0, manualExp = 0, txCount = 0, dueTotal = 0;
+    items.forEach(name => {
+      const s = stats[name];
+      if (!s) return;
+      actualRev += s.actualRev;
+      manualRev += s.manualRev;
+      manualExp += s.manualExp;
+      txCount += s.txCount;
+      dueTotal += s.actualDue;
+    });
+    actualRev = round2(actualRev);
+    manualRev = round2(manualRev);
+    manualExp = round2(manualExp);
+    dueTotal = round2(dueTotal);
+    const netActual = round2(actualRev - sysExp);
+    const collectRate = actualRev + debts.rem > 0
+      ? Math.round(actualRev / (actualRev + debts.rem) * 100)
+      : 0;
+
+    const schoolName = school?.name || 'المدرسة';
+    const schoolNameEn = school?.nameEn || schoolName;
+    const rawPrimary = (school?.primaryColor || '#1a3a6b').replace('#', '');
+    const rawSecond  = (school?.secondaryColor || '#4a6fa5').replace('#', '');
+    const rawAccent  = (school?.accentColor || '#e8ecf5').replace('#', '');
+    const PRI = 'FF' + rawPrimary;
+    const SEC = 'FF' + rawSecond;
+    const ACC = 'FF' + rawAccent;
+    const WHT = 'FFFFFFFF';
+    const BLK = 'FF1A1A1A';
+    const GRN = 'FF1B5E20';
+    const RED = 'FFB71C1C';
+    const GLD = 'FF8D6E00';
+    const LTGRN = 'FFE8F5E9';
+    const LTRED = 'FFFFEBEE';
+    const LTGRAY = 'FFF5F7FA';
+
+    const periodFrom = dataStartYm ? formatDate(dataStartYm + '-01') : '—';
+    const periodTo = formatDate(todayStr());
+    const exportedAt = new Date().toLocaleString('ar-EG');
+    const fileStamp = todayStr().replace(/-/g, '');
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'School Accounting — ' + schoolName;
+    wb.company = schoolNameEn;
+    wb.created = new Date();
+    wb.modified = new Date();
+    wb.views = [{ rightToLeft: true, activeTab: 0 }];
+
+    const hFill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+    const thin = (c = 'FFB0B8C4') => {
+      const s = { style: 'thin', color: { argb: c } };
+      return { top: s, bottom: s, left: s, right: s };
+    };
+    const med = (c = 'FF666666') => {
+      const s = { style: 'medium', color: { argb: c } };
+      return { top: s, bottom: s, left: s, right: s };
+    };
+    const cAlign = (wrap = false) => ({
+      horizontal: 'center', vertical: 'middle', wrapText: wrap, readingOrder: 2
+    });
+    const rAlign = () => ({ horizontal: 'right', vertical: 'middle', readingOrder: 2 });
+    const numFmt = (cell) => { cell.numFmt = '#,##0.00;(#,##0.00);"-"'; };
+
+    function paintRow(row, bg, fontArgb = BLK, bold = false, sz = 10, wrap = false) {
+      row.eachCell({ includeEmpty: true }, cell => {
+        if (bg) cell.fill = hFill(bg);
+        cell.font = { name: 'Arial', bold, size: sz, color: { argb: fontArgb } };
+        cell.alignment = cAlign(wrap);
+        cell.border = thin();
+      });
+    }
+
+    function addTitle(ws, text, mergeEnd, bg = PRI, sz = 14) {
+      const r = ws.addRow([text]);
+      ws.mergeCells(`A${r.number}:${mergeEnd}${r.number}`);
+      paintRow(r, bg, WHT, true, sz, true);
+      r.height = 30;
+      r.getCell(1).alignment = cAlign(true);
+      return r;
+    }
+
+    function addSub(ws, text, mergeEnd, bg = SEC) {
+      const r = ws.addRow([text]);
+      ws.mergeCells(`A${r.number}:${mergeEnd}${r.number}`);
+      paintRow(r, bg, WHT, true, 11, true);
+      r.height = 22;
+      return r;
+    }
+
+    function addSection(ws, text, mergeEnd, bg = SEC) {
+      const r = ws.addRow([text]);
+      ws.mergeCells(`A${r.number}:${mergeEnd}${r.number}`);
+      paintRow(r, bg, WHT, true, 12, true);
+      r.getCell(1).alignment = rAlign();
+      r.height = 26;
+      return r;
+    }
+
+    function addHdr(ws, vals, bg = SEC) {
+      const r = ws.addRow(vals);
+      paintRow(r, bg, WHT, true, 10, true);
+      r.height = 24;
+      return r;
+    }
+
+    function addData(ws, vals, alt = false, bold = false) {
+      const r = ws.addRow(vals);
+      paintRow(r, alt ? ACC : WHT, BLK, bold, 10);
+      r.height = 20;
+      return r;
+    }
+
+    function addTotal(ws, vals, bg = PRI) {
+      const r = ws.addRow(vals);
+      paintRow(r, bg, WHT, true, 11);
+      r.height = 24;
+      r.eachCell({ includeEmpty: true }, cell => { cell.border = med('FF333333'); });
+      return r;
+    }
+
+    function blank(ws, n = 1) { for (let i = 0; i < n; i++) ws.addRow([]); }
+
+    function styleSheet(ws) {
+      ws.views = [{ state: 'normal', rightToLeft: true, showGridLines: false }];
+      ws.properties.defaultRowHeight = 18;
+    }
+
+    // ─── 1) الغلاف والملخص التنفيذي ───
+    const wsCover = wb.addWorksheet('01-الملخص التنفيذي', {
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
+      headerFooter: {
+        oddFooter: '&R' + schoolName + ' — تحليل البيانات&Lصفحة &P من &N'
+      }
+    });
+    styleSheet(wsCover);
+    wsCover.columns = [
+      { width: 28 }, { width: 18 }, { width: 18 }, { width: 18 },
+      { width: 18 }, { width: 18 }, { width: 22 }
+    ];
+    const CEND = 'G';
+
+    addTitle(wsCover, `تحليل البيانات المالي — ${schoolName}`, CEND, PRI, 16);
+    addSub(wsCover, `${schoolNameEn}  |  العام الدراسي ${ACADEMIC_YEAR}  |  صُمّم بواسطة نظام المحاسبة المدرسي`, CEND, SEC);
+    addSub(wsCover, `الفترة التحليلية: من ${periodFrom}  حتى  ${periodTo}   •   تاريخ التصدير: ${exportedAt}`, CEND, 'FF2C3E50');
+
+    // شعار المدرسة إن وُجد
+    if (school?.logo) {
+      const logoBuf = await fetchAsBuffer(school.logo);
+      if (logoBuf) {
+        const ext = String(school.logo).toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+        const logoId = wb.addImage({ buffer: logoBuf, extension: ext });
+        wsCover.addImage(logoId, {
+          tl: { col: 6, row: 0 },
+          ext: { width: 72, height: 72 }
+        });
+      }
+    }
+
+    blank(wsCover);
+    addSection(wsCover, '①  المؤشرات الرئيسية (KPIs)', CEND, PRI);
+
+    const kpiHdr = addHdr(wsCover, ['المؤشر', 'القيمة', 'التفاصيل', '', '', '', ''], SEC);
+    wsCover.mergeCells(`C${kpiHdr.number}:G${kpiHdr.number}`);
+
+    const kpiRows = [
+      ['إجمالي الإيراد الفعلي (التحصيل)', actualRev, txCount + ' توزيع بند', GRN, LTGRN],
+      ['إجمالي المصروف الفعلي (النظام)', sysExp, allExp.filter(e => isInAnalysisRange(e.date) && !refundAlreadyInRevenue(e)).length + ' مصروف (الاستردادات المربوطة مخصومة من الإيراد)', RED, LTRED],
+      ['صافي فعلي (إيراد − مصروف)', netActual, netActual >= 0 ? 'فائض' : 'عجز', netActual >= 0 ? GRN : RED, netActual >= 0 ? LTGRN : LTRED],
+      ['إيراد يدوي (للتحليل)', manualRev, 'إدخالات يدوية', 'FF1565C0', 'FFE3F2FD'],
+      ['مصروف يدوي (للتحليل)', manualExp, 'إدخالات يدوية', 'FFE65100', 'FFFFF3E0'],
+      ['صافي تحليلي (فعلي+يدوي)', round2(actualRev + manualRev - manualExp - sysExp), 'شامل اليدوي والمصروف', PRI, ACC],
+      ['المستحق من بنود التحصيل', dueTotal, 'من أسعار البنود', GLD, 'FFFFF8E1'],
+      ['مديونيات متبقية', debts.rem, debts.cnt + ' سجل مفتوح', RED, LTRED],
+      ['نسبة التحصيل التقريبية', collectRate / 100, actualRev + ' من ' + round2(actualRev + debts.rem), PRI, ACC],
+    ];
+
+    kpiRows.forEach((row, i) => {
+      const r = addData(wsCover, [row[0], row[1], row[2], '', '', '', ''], i % 2 === 1, true);
+      wsCover.mergeCells(`C${r.number}:G${r.number}`);
+      r.getCell(1).alignment = rAlign();
+      r.getCell(1).fill = hFill(row[4]);
+      r.getCell(2).font = { name: 'Arial', bold: true, size: 12, color: { argb: row[3] } };
+      if (row[0].includes('نسبة')) r.getCell(2).numFmt = '0"%"';
+      else numFmt(r.getCell(2));
+      r.height = 22;
+    });
+
+    blank(wsCover);
+    addSection(wsCover, '②  ملخص سريع حسب البند (أعلى البنود إيرادًا)', CEND, SEC);
+    addHdr(wsCover, ['م', 'البند', 'إيراد فعلي', 'مستحق', 'إيراد يدوي', 'مصروف يدوي', 'صافي البند'], SEC);
+
+    const ranked = items
+      .map(n => stats[n])
+      .filter(Boolean)
+      .sort((a, b) => b.actualRev - a.actualRev);
+
+    ranked.forEach((s, i) => {
+      const net = round2(s.actualRev + s.manualRev - s.manualExp);
+      const r = addData(wsCover, [
+        i + 1, s.name, s.actualRev, s.actualDue, s.manualRev, s.manualExp, net
+      ], i % 2 === 1);
+      [3, 4, 5, 6, 7].forEach(ci => numFmt(r.getCell(ci)));
+      r.getCell(3).font = { name: 'Arial', bold: true, size: 10, color: { argb: GRN } };
+      r.getCell(7).font = { name: 'Arial', bold: true, size: 10, color: { argb: net >= 0 ? GRN : RED } };
+    });
+
+    const tr = addTotal(wsCover, [
+      '', 'الإجمالي', actualRev, dueTotal, manualRev, manualExp,
+      round2(actualRev + manualRev - manualExp)
+    ]);
+    [3, 4, 5, 6, 7].forEach(ci => numFmt(tr.getCell(ci)));
+
+    blank(wsCover, 2);
+    const note = wsCover.addRow([
+      'ملاحظة: الإدخال اليدوي للتحليل والمقارنة فقط — لا يغيّر التحصيل أو المصروفات المسجّلة في النظام. التحليل سنوي فقط: ملخص → بنود → تفاصيل → مصروفات → مديونيات → يدوي → رسوم.'
+    ]);
+    wsCover.mergeCells(`A${note.number}:${CEND}${note.number}`);
+    paintRow(note, LTGRAY, 'FF455A64', false, 9, true);
+    note.height = 36;
+
+    // ─── 2) ملخص البنود ───
+    const wsItems = wb.addWorksheet('02-ملخص البنود');
+    styleSheet(wsItems);
+    wsItems.columns = [
+      { width: 5 }, { width: 26 }, { width: 14 }, { width: 14 }, { width: 12 },
+      { width: 14 }, { width: 14 }, { width: 14 }, { width: 12 }, { width: 18 }
+    ];
+    const IEND = 'J';
+    addTitle(wsItems, `ملخص بنود الدفع — ${schoolName}`, IEND);
+    addSub(wsItems, `الفترة: ${periodFrom} ← ${periodTo}`, IEND);
+    addHdr(wsItems, [
+      'م', 'البند', 'إيراد فعلي', 'مستحق', 'عمليات', 'إيراد يدوي', 'مصروف يدوي', 'صافي', 'فرق (مستحق−محصّل)', 'حصة من الإيراد %'
+    ]);
+
+    ranked.forEach((s, i) => {
+      const net = round2(s.actualRev + s.manualRev - s.manualExp);
+      const gap = round2(s.actualDue - s.actualRev);
+      const share = actualRev > 0 ? s.actualRev / actualRev : 0;
+      const r = addData(wsItems, [
+        i + 1, s.name, s.actualRev, s.actualDue, s.txCount,
+        s.manualRev, s.manualExp, net, gap, share
+      ], i % 2 === 1);
+      [3, 4, 6, 7, 8, 9].forEach(ci => numFmt(r.getCell(ci)));
+      r.getCell(10).numFmt = '0.0%';
+      if (gap > 0) r.getCell(9).font = { name: 'Arial', bold: true, size: 10, color: { argb: RED } };
+    });
+    const it = addTotal(wsItems, [
+      '', 'الإجمالي', actualRev, dueTotal, txCount, manualRev, manualExp,
+      round2(actualRev + manualRev - manualExp), round2(dueTotal - actualRev), 1
+    ]);
+    [3, 4, 6, 7, 8, 9].forEach(ci => numFmt(it.getCell(ci)));
+    it.getCell(10).numFmt = '0%';
+
+    // التحليل سنوي فقط — تم إلغاء شيتات التفصيل/المسار الشهري
+
+    // ─── 3) تفاصيل التحصيل ───
+    const wsTx = wb.addWorksheet('03-تفاصيل التحصيل');
+    styleSheet(wsTx);
+    wsTx.columns = [
+      { width: 5 }, { width: 12 }, { width: 26 }, { width: 12 }, { width: 22 },
+      { width: 12 }, { width: 14 }, { width: 12 }, { width: 14 }, { width: 10 }
+    ];
+    addTitle(wsTx, `سجل التحصيل التفصيلي حسب البند — ${schoolName}`, 'J');
+    addSub(wsTx, `كل العمليات من ${periodFrom} حتى ${periodTo}`, 'J');
+    addHdr(wsTx, [
+      'م', 'التاريخ', 'الطالب', 'الصف', 'البند', 'المبلغ', 'طريقة الدفع', 'الإيصال', 'الشهر', 'تسوية؟'
+    ]);
+
+    const allLines = [];
+    items.forEach(name => {
+      const s = stats[name];
+      if (!s) return;
+      s.txs.forEach(t => {
+        allLines.push({
+          date: t.date || '',
+          studentName: t.studentName || '',
+          grade: t.grade || '',
+          item: name,
+          amount: round2(t.amount),
+          paymentType: t.paymentType || '',
+          receiptNumber: t.receiptNumber || '',
+          ym: dateToYm(t.date),
+          isSettlement: !!t.isSettlement
+        });
+      });
+    });
+    allLines.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(a.studentName).localeCompare(String(b.studentName)));
+
+    allLines.forEach((t, i) => {
+      const mLabel = PERIOD_MONTHS.find(m => m.ym === t.ym);
+      const r = addData(wsTx, [
+        i + 1, t.date, t.studentName, t.grade, t.item, t.amount,
+        t.paymentType, t.receiptNumber,
+        mLabel ? `${mLabel.label} ${mLabel.year}` : t.ym,
+        t.isSettlement ? 'نعم' : ''
+      ], i % 2 === 1);
+      numFmt(r.getCell(6));
+      r.getCell(6).font = { name: 'Arial', bold: true, size: 10, color: { argb: GRN } };
+      if (t.isSettlement) r.getCell(10).fill = hFill('FFFFF3E0');
+    });
+    const txTot = addTotal(wsTx, [
+      '', '', '', '', 'إجمالي الأسطر',
+      round2(allLines.reduce((s, t) => s + t.amount, 0)),
+      '', '', allLines.length + ' سجل', ''
+    ]);
+    numFmt(txTot.getCell(6));
+    if (allLines.length > 0) {
+      wsTx.autoFilter = {
+        from: { row: 3, column: 1 },
+        to: { row: 3 + allLines.length, column: 10 }
+      };
+    }
+
+    // ─── 4) المصروفات ───
+    const wsExp = wb.addWorksheet('04-المصروفات');
+    styleSheet(wsExp);
+    wsExp.columns = [
+      { width: 5 }, { width: 12 }, { width: 22 }, { width: 28 },
+      { width: 14 }, { width: 14 }, { width: 18 }, { width: 22 }
+    ];
+    addTitle(wsExp, `مصروفات النظام — ${schoolName}`, 'H');
+    addSub(wsExp, `الفترة: ${periodFrom} ← ${periodTo}`, 'H');
+    addHdr(wsExp, ['م', 'التاريخ', 'المستلم / البند', 'البيان', 'المبلغ', 'الشهر', 'أضافه', 'ملاحظات'], 'FFB71C1C');
+
+    const expList = allExp
+      .filter(e => isInAnalysisRange(e.date))
+      .slice()
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+    expList.forEach((e, i) => {
+      const ym = dateToYm(e.date);
+      const mLabel = PERIOD_MONTHS.find(m => m.ym === ym);
+      const r = addData(wsExp, [
+        i + 1,
+        e.date || '',
+        e.recipientName || e.recipient || '—',
+        e.categoryLabel || e.finalLabel || e.category || e.description || '—',
+        round2(e.amount),
+        mLabel ? `${mLabel.label} ${mLabel.year}` : ym,
+        e.createdBy || '',
+        e.notes || e.linkedStudentName || ''
+      ], i % 2 === 1);
+      numFmt(r.getCell(5));
+      r.getCell(5).font = { name: 'Arial', bold: true, size: 10, color: { argb: RED } };
+    });
+    const et = addTotal(wsExp, ['', '', '', 'إجمالي المصروفات', sysExp, '', expList.length + ' مصروف', ''], 'FFB71C1C');
+    numFmt(et.getCell(5));
+
+    // ─── 7) طرق الدفع ───
+    const wsPay = wb.addWorksheet('05-طرق الدفع');
+    styleSheet(wsPay);
+    wsPay.columns = [{ width: 6 }, { width: 28 }, { width: 16 }, { width: 14 }];
+    addTitle(wsPay, `توزيع الإيراد حسب طريقة الدفع — ${schoolName}`, 'D');
+    addHdr(wsPay, ['م', 'طريقة الدفع', 'المبلغ', 'النسبة']);
+    const payMap = {};
+    Object.values(stats).forEach(s => {
+      Object.entries(s.payTypes || {}).forEach(([k, v]) => { payMap[k] = (payMap[k] || 0) + v; });
+    });
+    const payEntries = Object.entries(payMap).sort((a, b) => b[1] - a[1]);
+    const paySum = payEntries.reduce((s, [, v]) => s + v, 0);
+    payEntries.forEach(([k, v], i) => {
+      const r = addData(wsPay, [i + 1, k, round2(v), paySum ? v / paySum : 0], i % 2 === 1);
+      numFmt(r.getCell(3));
+      r.getCell(4).numFmt = '0.0%';
+    });
+    const pt = addTotal(wsPay, ['', 'الإجمالي', round2(paySum), 1]);
+    numFmt(pt.getCell(3));
+    pt.getCell(4).numFmt = '0%';
+
+    // ─── 8) المديونيات ───
+    const wsDebt = wb.addWorksheet('06-المديونيات');
+    styleSheet(wsDebt);
+    wsDebt.columns = [
+      { width: 5 }, { width: 26 }, { width: 14 }, { width: 22 },
+      { width: 12 }, { width: 12 }, { width: 12 }, { width: 12 }, { width: 14 }
+    ];
+    addTitle(wsDebt, `المديونيات المفتوحة — ${schoolName}`, 'I');
+    addSub(wsDebt, `إجمالي المتبقي: ${debts.rem.toLocaleString('ar-EG')}  |  عدد السجلات: ${debts.cnt}`, 'I', 'FFB71C1C');
+    addHdr(wsDebt, [
+      'م', 'الطالب', 'الصف', 'البند', 'المستحق', 'المدفوع', 'المتبقي', 'التاريخ', 'العام الدراسي'
+    ], 'FFB71C1C');
+
+    const openDebts = allDebts
+      .filter(d => (Number(d.remaining) || 0) > 0)
+      .sort((a, b) => (Number(b.remaining) || 0) - (Number(a.remaining) || 0));
+
+    openDebts.forEach((d, i) => {
+      const r = addData(wsDebt, [
+        i + 1,
+        d.studentName || '',
+        d.grade || '',
+        d.paymentItem || '',
+        round2(d.totalDue),
+        round2(d.paid),
+        round2(d.remaining),
+        d.date || '',
+        d.academicYear || ''
+      ], i % 2 === 1);
+      [5, 6, 7].forEach(ci => numFmt(r.getCell(ci)));
+      r.getCell(7).font = { name: 'Arial', bold: true, size: 10, color: { argb: RED } };
+    });
+    const dt = addTotal(wsDebt, [
+      '', '', '', 'الإجمالي',
+      round2(openDebts.reduce((s, d) => s + (Number(d.totalDue) || 0), 0)),
+      round2(openDebts.reduce((s, d) => s + (Number(d.paid) || 0), 0)),
+      debts.rem, '', ''
+    ], 'FFB71C1C');
+    [5, 6, 7].forEach(ci => numFmt(dt.getCell(ci)));
+
+    // ─── 9) الإدخال اليدوي ───
+    const wsMan = wb.addWorksheet('07-الإدخال اليدوي');
+    styleSheet(wsMan);
+    wsMan.columns = [
+      { width: 5 }, { width: 12 }, { width: 16 }, { width: 22 },
+      { width: 14 }, { width: 14 }, { width: 14 }, { width: 28 }, { width: 18 }
+    ];
+    addTitle(wsMan, `سجل الإدخال اليدوي للتحليل — ${schoolName}`, 'I', 'FF1565C0');
+    addSub(wsMan, 'لا يؤثر على التحصيل أو المصروفات الفعلية في النظام', 'I', 'FF0D47A1');
+    addHdr(wsMan, [
+      'م', 'التاريخ', 'الشهر', 'البند', 'إيراد', 'مصروف', 'صافي', 'ملاحظات', 'أدخله'
+    ], 'FF1565C0');
+
+    const manSorted = manualEntries.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    manSorted.forEach((e, i) => {
+      const rev = round2(e.revenue);
+      const exp = round2(e.expense);
+      const ym = e.yearMonth || dateToYm(e.date);
+      const mLabel = PERIOD_MONTHS.find(m => m.ym === ym);
+      const r = addData(wsMan, [
+        i + 1, e.date || '', mLabel ? `${mLabel.label} ${mLabel.year}` : ym,
+        e.paymentItem || '', rev, exp, round2(rev - exp),
+        e.notes || '', e.createdBy || ''
+      ], i % 2 === 1);
+      [5, 6, 7].forEach(ci => numFmt(r.getCell(ci)));
+      r.getCell(5).font = { name: 'Arial', bold: true, size: 10, color: { argb: GRN } };
+      r.getCell(6).font = { name: 'Arial', bold: true, size: 10, color: { argb: RED } };
+    });
+    const manTot = addTotal(wsMan, [
+      '', '', '', 'الإجمالي', manualRev, manualExp, round2(manualRev - manualExp),
+      manSorted.length + ' إدخال', ''
+    ], 'FF1565C0');
+    [5, 6, 7].forEach(ci => numFmt(manTot.getCell(ci)));
+
+    // ─── 10) تحليل كل بند (شيت واحد بأقسام) ───
+    const wsPerItem = wb.addWorksheet('08-تحليل كل بند');
+    styleSheet(wsPerItem);
+    wsPerItem.columns = [
+      { width: 18 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }
+    ];
+    addTitle(wsPerItem, `تحليل تفصيلي لكل بند — ${schoolName}`, 'E');
+    addSub(wsPerItem, `الفترة الكاملة ${periodFrom} ← ${periodTo}`, 'E');
+
+    ranked.filter(s => s.actualRev > 0 || s.manualRev > 0 || s.manualExp > 0 || s.txCount > 0)
+      .forEach((s, idx) => {
+        if (idx > 0) blank(wsPerItem);
+        addSection(wsPerItem, `${idx + 1}. ${s.name}`, 'E', idx % 2 === 0 ? PRI : SEC);
+        addHdr(wsPerItem, ['المؤشر', 'القيمة', '', '', ''], idx % 2 === 0 ? PRI : SEC);
+        const metrics = [
+          ['إيراد فعلي', s.actualRev],
+          ['مستحق البنود', s.actualDue],
+          ['عدد العمليات', s.txCount],
+          ['إيراد يدوي', s.manualRev],
+          ['مصروف يدوي', s.manualExp],
+          ['صافي تحليلي', round2(s.actualRev + s.manualRev - s.manualExp)],
+        ];
+        metrics.forEach((m, i) => {
+          const r = addData(wsPerItem, [m[0], m[1], '', '', ''], i % 2 === 1, true);
+          wsPerItem.mergeCells(`B${r.number}:E${r.number}`);
+          if (typeof m[1] === 'number' && m[0] !== 'عدد العمليات') numFmt(r.getCell(2));
+          r.getCell(1).alignment = rAlign();
+        });
+
+        blank(wsPerItem);
+        // التحليل سنوي فقط — بدون تفصيل شهري لكل بند
+      });
+
+    // ─── 11) الرسوم البيانية ───
+    const wsCharts = wb.addWorksheet('09-الرسوم البيانية');
+    styleSheet(wsCharts);
+    wsCharts.columns = [{ width: 20 }, { width: 20 }, { width: 20 }, { width: 20 }, { width: 20 }, { width: 20 }];
+    addTitle(wsCharts, `الرسوم البيانية — ${schoolName}`, 'F', PRI, 15);
+    addSub(wsCharts, `لقطة من لوحات التحليل بتاريخ ${exportedAt}`, 'F');
+
+    const chartSpecs = [
+      { id: 'chartItemsPie', title: 'توزيع الإيراد الفعلي حسب البند', row: 4, col: 0 },
+      { id: 'chartManualBars', title: 'إيراد × مصروف يدوي حسب البند', row: 4, col: 3 },
+      { id: 'chartYearLine', title: 'ملخص سنوي', row: 22, col: 0 },
+      { id: 'chartCompare', title: 'مقارنة فعلي vs يدوي', row: 40, col: 0 },
+      { id: 'chartPayTypes', title: 'طرق الدفع', row: 40, col: 3 },
+    ];
+
+    for (const spec of chartSpecs) {
+      const canvas = document.getElementById(spec.id);
+      const buf = canvasToPngBuffer(canvas);
+      if (!buf) continue;
+      const imgId = wb.addImage({ buffer: buf, extension: 'png' });
+      const titleRow = wsCharts.getRow(spec.row);
+      const cell = titleRow.getCell(spec.col + 1);
+      cell.value = spec.title;
+      cell.font = { name: 'Arial', bold: true, size: 11, color: { argb: PRI } };
+      const wide = spec.id === 'chartYearLine';
+      wsCharts.addImage(imgId, {
+        tl: { col: spec.col, row: spec.row },
+        ext: { width: wide ? 720 : 360, height: wide ? 280 : 260 }
+      });
+    }
+
+    // تذييل حقوق
+    blank(wsCharts, 28);
+    const foot = wsCharts.addRow([`© ${schoolName} — نظام المحاسبة المدرسي — Designed by Eng. Kareem Ali Mousa`]);
+    wsCharts.mergeCells(`A${foot.number}:F${foot.number}`);
+    paintRow(foot, PRI, WHT, true, 9);
+    foot.height = 22;
+
+    // تجميد صفوف العناوين في الشيتات الجدولية
+    [wsItems, wsTx, wsExp, wsDebt, wsMan, wsPay].forEach(ws => {
+      ws.views = [{ state: 'normal', rightToLeft: true, showGridLines: false, ySplit: 3 }];
+    });
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const a = document.createElement('a');
+    const safeSchool = schoolName.replace(/[\\/:*?"<>|]+/g, '-').trim();
+    a.href = URL.createObjectURL(blob);
+    a.download = `تحليل-بيانات-${safeSchool}-${fileStamp}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+
+    showManualAlert('تم تصدير شيت Excel الاحترافي بنجاح', 'success');
+  } catch (err) {
+    console.error(err);
+    alert('فشل التصدير: ' + (err.message || err));
+  } finally {
+    selectedMonthYm = savedMonth;
+    selectedItem = savedItem;
+    fillMonthSelects();
+    renderAll();
+    if (btn) { btn.disabled = false; btn.textContent = prevTxt || 'تصدير Excel احترافي'; }
+  }
+}
+
+// كل يوم جديد: وسّع الفترة حتى اليوم وأعد المزامنة
+setInterval(() => {
+  const day = todayStr();
+  if (day !== lastSeenDay) {
+    lastSeenDay = day;
+    syncManualYearLabel();
+    startLiveSync();
+  }
+}, 60000);
+
+window.addEventListener('beforeunload', stopLiveSync);
+fillTadkheelYearSelect();
+fillManualYearSelect(ACADEMIC_YEAR);
+fillManualStageSelect();
+fillManualGradeSelect();
+bindGradeFieldPreview();
+setManualEntryType('grade');
+updateGradeSplitPreview();
+updateManualYearSummary();
+startLiveSync();
+</script>
+</body>
+</html>

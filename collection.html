@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <!-- PWA -->
+  <meta name="theme-color" content="#1a3a6b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="School System" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<title>التحصيل اليومي - نظام المحاسبة</title>
+  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <style>
+    .payment-item-card { position: relative; cursor: pointer; transition: var(--transition); }
+    .payment-item-card.selected { background: var(--accent); border-color: var(--primary); }
+    .item-check {
+      position: absolute; top: 6px; left: 6px;
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      background: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; color: var(--primary);
+    }
+    .payment-item-card.selected .item-check { background: var(--primary); color: white; border-color: var(--primary); }
+    .amount-input-wrapper { position: relative; }
+    .amount-currency { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); font-size: 0.8rem; font-weight: 700; color: var(--text-light); }
+    #amountInput { padding-left: 3rem; }
+    .receipt-number-gen { display: flex; gap: 0.5rem; }
+    .receipt-number-gen input { flex: 1; }
+    .stage-indicator { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; background: var(--accent); color: var(--primary); margin-bottom: 0.75rem; }
+    .today-panel { position: sticky; top: calc(var(--header-height) + 1.5rem); max-height: calc(100vh - var(--header-height) - 3rem); overflow-y: auto; }
+    .today-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border-bottom: 1px solid var(--border); transition: var(--transition); }
+    .today-item:hover { background: var(--accent); }
+    .today-item:last-child { border-bottom: none; }
+    .today-amount { font-size: 0.875rem; font-weight: 800; color: var(--primary); white-space: nowrap; }
+    .today-student { font-size: 0.8rem; font-weight: 700; }
+    .today-details { font-size: 0.72rem; color: var(--text-light); }
+    .total-badge { background: var(--primary); color: white; border-radius: var(--radius); padding: 1rem 1.25rem; text-align: center; margin-bottom: 1rem; }
+    .total-badge .label { font-size: 0.8rem; opacity: 0.8; }
+    .total-badge .amount { font-size: 1.5rem; font-weight: 900; }
+    .selected-items-summary { background: var(--accent); border: 1px solid var(--primary-light, #aac); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-top: 0.75rem; display: none; }
+    .selected-items-summary.show { display: block; }
+    .selected-item-row { display: flex; justify-content: space-between; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .selected-item-row:last-child { border: none; }
+    .selected-total-row { display: flex; justify-content: space-between; padding-top: 0.5rem; font-weight: 800; font-size: 0.9rem; color: var(--primary); }
+    .discount-result { font-size: 0.75rem; color: #c0392b; font-weight: 700; }
+    .debt-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+    .payment-summary-box { background: #f8f9fa; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin-top: 0.75rem; }
+    .payment-summary-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.2rem 0; }
+    .payment-summary-total { display: flex; justify-content: space-between; font-weight: 900; font-size: 1rem; color: var(--primary); border-top: 2px solid var(--primary); padding-top: 0.5rem; margin-top: 0.5rem; }
+    .uniform-choice-link {
+      display: inline-block;
+      margin-top: 0.45rem;
+      padding: 0.18rem 0.7rem;
+      border: none;
+      background: var(--primary);
+      color: white;
+      border-radius: 20px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .uniform-choice-link:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start">
+
+        <!-- FORM -->
+        <div>
+          <div class="alert hidden" id="formAlert"></div>
+
+          <!-- Student Info -->
+          <div class="card mb-2 animate-in">
+            <div class="card-header">
+              <span class="card-title">بيانات الطالب</span>
+              <span class="badge badge-primary" id="receiptBadge">ايصال جديد</span>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">اسم الطالب <span class="required">*</span></label>
+                  <input type="text" class="form-input form-input-ar" id="studentName" placeholder="الاسم كاملا" list="studentSuggestions" oninput="checkStudentDebt()" />
+                  <datalist id="studentSuggestions"></datalist>
+                  <div id="debtIndicator" style="margin-top:4px;display:none"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">المرحلة الدراسية <span class="required" id="stageRequiredMark">*</span></label>
+                  <select class="form-select" id="stageSelect" onchange="onStageChange()">
+                    <option value="">اختر المرحلة</option>
+                  </select>
+                </div>
+                <!-- دفعة Cardiff فقط -->
+                <div class="form-group hidden" id="paymentTierGroup">
+                  <label class="form-label">نوع الدفعة <span class="required">*</span></label>
+                  <select class="form-select" id="paymentTierSelect" onchange="onPaymentTierChange()">
+                    <option value="">اختر نوع الدفعة</option>
+                    <option value="normal">دفعة عادية</option>
+                    <option value="golden">دفعة ذهبية ⭐</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">الصف <span class="required" id="gradeRequiredMark">*</span></label>
+                  <select class="form-select" id="gradeSelect" onchange="onGradeChange()">
+                    <option value="">اختر الصف اولا</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">التاريخ <span class="required">*</span></label>
+                  <input type="date" class="form-input" id="dateInput" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Items (multi-select) -->
+          <div class="card mb-2 animate-in">
+            <div class="card-header">
+              <span class="card-title">بنود الدفع <span class="required">*</span></span>
+              <div style="display:flex;align-items:center;gap:0.5rem">
+                <div class="stage-indicator" id="stageIndicator" style="display:none"><span id="stageIndicatorText"></span></div>
+                <span class="badge badge-primary" id="selectedCountBadge" style="display:none">0 بنود</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <p style="font-size:0.8rem;color:var(--text-light);margin-bottom:0.75rem">يمكنك اختيار اكثر من بند في نفس الوقت</p>
+              <div class="payment-items-grid" id="paymentItemsGrid"></div>
+              <div class="selected-items-summary" id="selectedSummary">
+                <div style="font-size:0.8rem;font-weight:700;margin-bottom:0.5rem;color:var(--primary)">البنود المختارة:</div>
+                <div id="selectedItemsList"></div>
+                <div class="selected-total-row">
+                  <span>الاجمالي المقترح</span>
+                  <span id="suggestedTotal">0 ج.م</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Details -->
+          <div class="card mb-2 animate-in">
+            <div class="card-header">
+              <span class="card-title">تفاصيل الدفع</span>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">المبلغ المدفوع (جنيه) <span class="required">*</span></label>
+                  <div class="amount-input-wrapper">
+                    <input type="number" class="form-input" id="amountInput" placeholder="0.00" min="0" step="0.01" oninput="calcDebt()" />
+                    <span class="amount-currency">ج.م</span>
+                  </div>
+                  <div id="debtPreview" style="margin-top:4px;display:none"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">طريقة الدفع <span class="required">*</span></label>
+                  <select class="form-select" id="paymentType">
+                    <option value="">اختر طريقة الدفع</option>
+                    <option value="cash">نقدي</option>
+                    <option value="bank_transfer">تحويل بنكي</option>
+                    <option value="check">شيك</option>
+                    <option value="instapay">انستاباي</option>
+                  </select>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1" id="discountSection" style="display:none">
+                  <label class="form-label">الخصومات بالمبلغ (اختياري)</label>
+                  <div id="discountFields"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">رقم الايصال <span class="required">*</span></label>
+                  <div class="receipt-number-gen">
+                    <input type="text" class="form-input form-input-ar" id="receiptNumber" placeholder="REC-2026-001" />
+                    <button class="btn btn-secondary btn-sm" onclick="generateReceiptNumber()">تلقائي</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ملاحظات</label>
+                  <textarea class="form-textarea" id="notes" placeholder="اي ملاحظات اضافية..."></textarea>
+                </div>
+              </div>
+              <div class="payment-summary-box" id="paymentSummaryBox" style="display:none">
+                <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-bottom:0.5rem">ملخص العملية</div>
+                <div id="paymentSummaryContent"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-1" id="saveBtn" onclick="saveTransaction()">حفظ التحصيل</button>
+            <button class="btn btn-secondary" onclick="resetForm()">تفريغ</button>
+            <button class="btn btn-outline" onclick="previewReceipt()">معاينة الايصال</button>
+          </div>
+        </div>
+
+        <!-- TODAY'S PANEL -->
+        <div class="today-panel">
+          <div class="total-badge">
+            <div class="label">اجمالي تحصيل اليوم</div>
+            <div class="amount" id="todayTotalDisplay">ج.م 0</div>
+            <div style="font-size:0.75rem;opacity:0.7;margin-top:0.25rem" id="todayCountDisplay">0 عملية</div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">تحصيلات اليوم</span>
+              <button class="btn btn-sm btn-secondary" onclick="exportTodayPDF()">PDF</button>
+            </div>
+            <div id="todayTransactions"><div class="loading-spinner"></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay hidden" id="receiptModal">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-header">
+      <span class="modal-title">معاينة الايصال</span>
+      <button class="btn-close" onclick="closeModal('receiptModal')">X</button>
+    </div>
+    <div class="modal-body"><div class="receipt-preview" id="receiptPreviewContent"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('receiptModal')">اغلاق</button>
+      <button class="btn btn-primary" onclick="printReceipt()">طباعة</button>
+    </div>
+  </div>
+</div>
+<script src="mock-firebase.js?v=2"></script>
+<script src="firebase-config.js?v=3.10"></script>
+<script src="layout.js?v=2.7"></script>
+<script>
+  renderLayout('collection', 'التحصيل اليومي');
+  const session = SESSION.get();
+  const schoolId = session.schoolId;
+  let selectedItems = {};
+  let todayTransactions = [];
+  let _shu2onStudentId = null;  // يتعبّى لما يجي من شئون الطلاب
+  let _studentClassroom = '';
+
+  const isCardiff = schoolId === 'cardiff';
+  const isBristol = schoolId === 'bristol';
+  const isStanford2 = schoolId === 'stanford2';
+
+  function init() {
+    document.getElementById('dateInput').value = localDateStr();
+    generateReceiptNumber();
+    // بناء المراحل حسب المدرسة
+    const stageSelect = document.getElementById('stageSelect');
+    stageSelect.innerHTML = '<option value="">اختر المرحلة</option>';
+    if (isCardiff) {
+      Object.entries(CARDIFF_STAGES).forEach(([key, s]) => {
+        stageSelect.innerHTML += `<option value="${key}">${s.label} - ${s.labelAr}</option>`;
+      });
+    } else {
+      stageSelect.innerHTML += `
+        <option value="pre_kg">Pre-KG - ما قبل الروضة</option>
+        <option value="kg">KG - الروضة</option>
+        <option value="grade">Grade - الابتدائي</option>
+        <option value="prep">Prep - الاعدادي</option>`;
+      // بريستول فقط: أولى ثانوي
+      if (isBristol) {
+        stageSelect.innerHTML += `<option value="secondary">Secondary - الثانوي</option>`;
+      }
+    }
+    renderPaymentItems(null);
+    loadTodayTransactions();
+    loadStudentSuggestions();
+
+    // ══ تعبئة أوتوماتيك من شئون الطلاب ══
+    const prefillRaw = sessionStorage.getItem('shu2on_prefill');
+    if (prefillRaw) {
+      try {
+        const prefill = JSON.parse(prefillRaw);
+        // نمسح الـ key عشان ما يتعبّيش تاني لو رجع المحاسب
+        sessionStorage.removeItem('shu2on_prefill');
+
+        // اسم الطالب
+        if (prefill.studentName) {
+          document.getElementById('studentName').value = prefill.studentName;
+          checkStudentDebt();
+        }
+
+        // تحديد المرحلة حسب الصف
+        if (prefill.grade) {
+          let stageKey = null;
+          if (isCardiff) {
+            // Cardiff: ابحث في CARDIFF_STAGES
+            for (const [key, stageData] of Object.entries(CARDIFF_STAGES)) {
+              if (stageData.grades.includes(prefill.grade)) { stageKey = key; break; }
+            }
+          } else {
+            // Bristol / Stanford
+            if (prefill.grade === 'Pre-KG')                                            stageKey = 'pre_kg';
+            else if (['KG1','KG2'].includes(prefill.grade))                            stageKey = 'kg';
+            else if (prefill.grade.startsWith('Grade'))                                stageKey = 'grade';
+            else if (prefill.grade.startsWith('Prep'))                                 stageKey = 'prep';
+            else if (isBristol && (prefill.grade === 'أولى ثانوي' || prefill.grade.includes('ثانوي'))) stageKey = 'secondary';
+          }
+          if (stageKey) {
+            document.getElementById('stageSelect').value = stageKey;
+            onStageChange();   // يبني الـ grades ويحدّث الأسعار
+            // بعد onStageChange نختار الصف
+            setTimeout(() => {
+              const gradeEl = document.getElementById('gradeSelect');
+              if (gradeEl) { gradeEl.value = prefill.grade; onGradeChange(); }
+            }, 50);
+          }
+        }
+
+        // إشعار بصري إن البيانات اتملت من الشئون
+        const alertEl = document.getElementById('formAlert');
+        alertEl.className = 'alert alert-success';
+        alertEl.innerHTML = `✅ تم جلب بيانات الطالب <strong>${escapeHtml(prefill.studentName)}</strong> من شئون الطلاب — أكمل بيانات الدفع`;
+        alertEl.classList.remove('hidden');
+        setTimeout(() => alertEl.classList.add('hidden'), 6000);
+
+        // حفظ الـ studentDocId بس — من غير تغيير الـ status
+        if (prefill.studentDocId) {
+          _shu2onStudentId = prefill.studentDocId;
+        }
+        _studentClassroom = prefill.classroom || '';
+      } catch(e) { console.warn('prefill parse error:', e); }
+    }
+
+    restoreCollectionDraftAndUniform();
+    const flash = sessionStorage.getItem('collection_flash');
+    if (flash) {
+      sessionStorage.removeItem('collection_flash');
+      showAlert(flash);
+    }
+  }
+
+  function getStageData(stage) {
+    if (isCardiff) return CARDIFF_STAGES[stage] || null;
+    if (isBristol) return BRISTOL_STAGES[stage] || null;
+    return STAGES[stage] || null;
+  }
+
+  function getStagePrice(stage, item, grade) {
+    if (isStanford2 && ['مصروفات دراسية', 'مصروفات - قسط 1', 'مصروفات - قسط 2'].includes(item)) {
+      const fees = typeof getStanford2Fees === 'function' ? getStanford2Fees(stage, grade) : null;
+      if (fees) {
+        if (item === 'مصروفات دراسية') return fees.total;
+        if (item === 'مصروفات - قسط 1') return fees.inst1;
+        return fees.inst2;
+      }
+      if (['kg', 'grade'].includes(stage)) return null;
+    }
+    if (isCardiff) {
+      const stageData = CARDIFF_STAGES[stage];
+      if (!stageData) return null;
+      // المصروفات الدراسية لها منطق خاص — بترجع null عشان renderPaymentItems تتعامل معها منفصل
+      if (item === 'مصروفات دراسية') return null;
+      // أبليكيشن وفايل
+      if (item === 'أبليكيشن' || item === 'فايل') {
+        if (stage === 'international') return stageData.fees?.[item] || null;
+        const tier = document.getElementById('paymentTierSelect')?.value || 'normal';
+        return stageData.fees?.[tier]?.[item] || null;
+      }
+      // باقي البنود (باص، يونيفورم، امتحانات، رحلات)
+      if (item === 'يونيفورم' && stageData.uniformByGrade) {
+        return stageData.uniformByGrade(grade);
+      }
+      return stageData.otherPrices?.[item] ?? null;
+    }
+    return getStageData(stage)?.prices?.[item] || null;
+  }
+
+  function uniformChoiceHtml(item) {
+    if (item !== 'يونيفورم') return '';
+    return `<button type="button" class="uniform-choice-link" onclick="goToUniformChoice(event)">اختيار</button>`;
+  }
+
+  function goToUniformChoice(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const studentName = document.getElementById('studentName').value.trim();
+    const stage = document.getElementById('stageSelect').value;
+    const grade = document.getElementById('gradeSelect').value;
+    if (!studentName) return showAlert('من فضلك ادخل اسم الطالب أولاً');
+    if (!stage) return showAlert('من فضلك اختر المرحلة أولاً');
+    if (isCardiff && stage === 'semi_international' && !document.getElementById('paymentTierSelect').value) {
+      return showAlert('من فضلك اختر نوع الدفعة أولاً');
+    }
+    if (!grade) return showAlert('من فضلك اختر الصف أولاً');
+    sessionStorage.setItem('collection_draft', JSON.stringify({
+      studentName: document.getElementById('studentName').value,
+      stage: document.getElementById('stageSelect').value,
+      grade: document.getElementById('gradeSelect').value,
+      paymentTier: document.getElementById('paymentTierSelect')?.value || '',
+      date: document.getElementById('dateInput').value,
+      notes: document.getElementById('notes').value,
+      paymentType: document.getElementById('paymentType').value,
+      receiptNumber: document.getElementById('receiptNumber').value,
+      amount: document.getElementById('amountInput').value,
+      selectedItems
+    }));
+    window.location.href = 'uniform.html';
+  }
+
+  function restoreCollectionDraftAndUniform() {
+    let draft = null;
+    let uni = null;
+    try {
+      const draftRaw = sessionStorage.getItem('collection_draft');
+      if (draftRaw) draft = JSON.parse(draftRaw);
+    } catch (_) { draft = null; }
+    try {
+      const uniRaw = sessionStorage.getItem('uniform_selection');
+      if (uniRaw) uni = JSON.parse(uniRaw);
+    } catch (_) { uni = null; }
+    sessionStorage.removeItem('collection_draft');
+    sessionStorage.removeItem('uniform_selection');
+    if (!draft && !uni) return;
+
+    const src = uni || draft;
+    if (src.studentName) document.getElementById('studentName').value = src.studentName;
+    if (draft && draft.date) document.getElementById('dateInput').value = draft.date;
+    if (src.stage) {
+      document.getElementById('stageSelect').value = src.stage;
+      onStageChange();
+    }
+    if (src.paymentTier) {
+      const tier = document.getElementById('paymentTierSelect');
+      if (tier) tier.value = src.paymentTier;
+    }
+    if (src.grade) {
+      document.getElementById('gradeSelect').value = src.grade;
+      onGradeChange();
+    }
+
+    const sameStudent = !draft || !uni || !draft.studentName || draft.studentName === uni.studentName;
+    selectedItems = (sameStudent && draft && draft.selectedItems) ? draft.selectedItems : {};
+    Object.entries(selectedItems).forEach(([item, value]) => {
+      const price = Math.max(0, Number(value.price) || 0);
+      const discount = Math.max(0, Number(value.discount) || 0);
+      value.discount = Math.min(price, value.discountType === 'amount' ? discount : price * discount / 100);
+      value.discountType = 'amount';
+    });
+    if (uni) {
+      selectedItems['يونيفورم'] = {
+        price: uni.total || 0,
+        discount: 0,
+        variable: true,
+        customPrice: String(uni.total || 0),
+        fromUniformPage: true,
+        uniformDetails: {
+          mode: uni.mode,
+          lines: uni.lines || [],
+          packagePrice: uni.packagePrice || 0,
+          extraTotal: uni.extraTotal || 0
+        }
+      };
+      const userNotes = (draft && draft.notes) ? draft.notes.trim() : '';
+      document.getElementById('notes').value = [userNotes, uni.notes].filter(Boolean).join('\n');
+    } else if (draft) {
+      document.getElementById('notes').value = draft.notes || '';
+    }
+
+    if (draft && draft.paymentType) document.getElementById('paymentType').value = draft.paymentType;
+    if (draft && draft.receiptNumber) document.getElementById('receiptNumber').value = draft.receiptNumber;
+
+    renderPaymentItems(document.getElementById('stageSelect').value || null);
+    updateSelectedSummary();
+    updateDiscountFields();
+    updateStageGradeRequiredUI();
+    calcDebt();
+    if (src.studentName) checkStudentDebt();
+
+    if (uni) {
+      showAlert('تم تطبيق اختيار اليونيفورم — راجع المبلغ واحفظ التحصيل', 'success');
+    }
+  }
+
+  // يرجع بيانات الأقساط للمصروفات الدراسية في Cardiff
+  function getCardiffInstallments(stage, grade) {
+    const stageData = CARDIFF_STAGES[stage];
+    if (!stageData) return null;
+    if (stage === 'international') {
+      return stageData.gradeFees?.[grade] || null;
+    }
+    // semi_international
+    const tier = document.getElementById('paymentTierSelect')?.value || 'normal';
+    const gradeGroup = stageData.getGradeGroup(grade);
+    const fees = stageData.gradeFees?.[tier]?.[gradeGroup];
+    if (!fees) return null;
+    return fees;
+  }
+
+  function onPaymentTierChange() {
+    const stage = document.getElementById('stageSelect').value;
+    selectedItems = {};
+    renderPaymentItems(stage);
+    updateSelectedSummary();
+    updateDiscountFields();
+  }
+
+  // كارديف: الدفعة الذهبية مش متاحة للإعدادي
+  function syncGoldenTierForGrade() {
+    const stage = document.getElementById('stageSelect').value;
+    const grade = document.getElementById('gradeSelect').value;
+    const tierSel = document.getElementById('paymentTierSelect');
+    if (!tierSel) return;
+    const goldenOpt = tierSel.querySelector('option[value="golden"]');
+    const noGolden = isCardiff && stage === 'semi_international' && String(grade).startsWith('Prep');
+    if (goldenOpt) goldenOpt.disabled = noGolden;
+    if (noGolden && tierSel.value === 'golden') {
+      tierSel.value = 'normal';
+      showAlert('مفيش دفعة ذهبية للإعدادي — اتحولت لدفعة عادية');
+    }
+  }
+
+  function onGradeChange() {
+    syncGoldenTierForGrade();
+    const stage = document.getElementById('stageSelect').value;
+    // لو Cardiff: أعد رسم الأقساط بالأسعار الجديدة للصف المختار
+    if ((isCardiff || isStanford2) && stage) {
+      selectedItems = {};
+      renderPaymentItems(stage);
+      updateSelectedSummary();
+      updateDiscountFields();
+    }
+  }
+
+  function onStageChange() {
+    const stage = document.getElementById('stageSelect').value;
+    const gradeSelect = document.getElementById('gradeSelect');
+    const tierGroup = document.getElementById('paymentTierGroup');
+    gradeSelect.innerHTML = '<option value="">اختر الصف</option>';
+    const stageData = getStageData(stage);
+    if (stageData) {
+      stageData.grades.forEach(g => { gradeSelect.innerHTML += `<option value="${g}">${g}</option>`; });
+    }
+    // Cardiff: اظهر نوع الدفعة للسيمي فقط — American Section مش محتاجاها
+    if (isCardiff && stage === 'semi_international') {
+      tierGroup.classList.remove('hidden');
+      document.getElementById('paymentTierSelect').value = '';
+    } else {
+      tierGroup.classList.add('hidden');
+      if (document.getElementById('paymentTierSelect')) document.getElementById('paymentTierSelect').value = '';
+    }
+    syncGoldenTierForGrade();
+    const indicator = document.getElementById('stageIndicator');
+    if (stage && stageData) {
+      indicator.style.display = 'inline-flex';
+      document.getElementById('stageIndicatorText').textContent = stageData.labelAr;
+    } else { indicator.style.display = 'none'; }
+    selectedItems = {};
+    renderPaymentItems(stage);
+    updateSelectedSummary();
+    updateDiscountFields();
+  }
+
+  function renderPaymentItems(stage) {
+    const grid = document.getElementById("paymentItemsGrid");
+    grid.innerHTML = "";
+    const grade = document.getElementById('gradeSelect')?.value || '';
+
+    // Cardiff: المصروفات الدراسية تتعرض كأقساط منفصلة
+    if (isCardiff && stage) {
+      const instData = grade ? getCardiffInstallments(stage, grade) : null;
+      const numInst  = CARDIFF_STAGES[stage]?.installments || 2;
+      const instLabels = numInst === 3
+        ? ['مصروفات - قسط 1', 'مصروفات - قسط 2', 'مصروفات - قسط 3']
+        : ['مصروفات - قسط 1', 'مصروفات - قسط 2'];
+      const instKeys = numInst === 3
+        ? ['inst1', 'inst2', 'inst3']
+        : ['inst1', 'inst2'];
+
+      instLabels.forEach((label, idx) => {
+        const instKey  = instKeys[idx];
+        const instPrice = instData ? (instData[instKey] || 0) : 0;
+        const isSelected = !!selectedItems[label];
+        const cardEl = document.createElement('div');
+        cardEl.className = 'payment-item-card ' + (isSelected ? 'selected' : '');
+        cardEl.onclick = () => toggleInstallment(label, instPrice, instData?.total || 0);
+        let html = `<div class="item-check">${isSelected ? '&#10003;' : ''}</div>`;
+        html += `<div class="item-name">${label}</div>`;
+        html += instData
+          ? `<div class="item-price">${formatCurrency(instPrice)}</div>`
+          : `<div class="item-price text-muted">اختر الصف أولا</div>`;
+        cardEl.innerHTML = html;
+        grid.appendChild(cardEl);
+      });
+
+      // باقي البنود (بدون مصروفات دراسية)
+      const otherItems = ['باص', 'يونيفورم', 'فايل', 'أبليكيشن', 'رحلات', 'امتحانات', 'سمر كورس'];
+      otherItems.forEach(item => {
+        const price = getStagePrice(stage, item, grade);
+        const isSelected = !!selectedItems[item];
+        const isVariable = selectedItems[item]?.variable || false;
+        const customPrice = selectedItems[item]?.customPrice || '';
+        const forceVariable = (item === 'رحلات' || item === 'سمر كورس');
+        const cardEl = document.createElement('div');
+        cardEl.className = 'payment-item-card ' + (isSelected ? 'selected' : '');
+        cardEl.onclick = () => togglePaymentItem(item, price || 0);
+        let html = `<div class="item-check">${isSelected ? '&#10003;' : ''}</div><div class="item-name">${item}</div>`;
+        if (forceVariable) html += `<div class="item-price text-muted">سعر متغير</div>`;
+        else if (isSelected && selectedItems[item]?.fromUniformPage) html += `<div class="item-price">${formatCurrency(selectedItems[item].price)}</div>`;
+        else html += price ? `<div class="item-price">${formatCurrency(price)}</div>` : `<div class="item-price text-muted">اختر المرحلة أولا</div>`;
+        html += uniformChoiceHtml(item);
+        if (isSelected && selectedItems[item]?.fromUniformPage) html += `<div style="font-size:0.68rem;color:var(--primary);font-weight:800;margin-top:4px">من صفحة الاختيار</div>`;
+        if (isSelected && !forceVariable) html += `<div onclick="event.stopPropagation()" style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:0.75rem"><input type="checkbox" id="var_${item}" ${isVariable ? 'checked' : ''} onchange="toggleVariablePrice('${item}', this.checked)"/><label for="var_${item}" style="cursor:pointer;color:var(--text-light)">سعر متغير</label></div>`;
+        if (isSelected && (isVariable || forceVariable)) html += `<div onclick="event.stopPropagation()" style="margin-top:6px"><input type="number" class="form-input" style="font-size:0.8rem;padding:0.3rem 0.5rem;height:auto" placeholder="ادخل السعر" min="0" value="${customPrice}" oninput="setCustomPrice('${item}', this.value)"/></div>`;
+        cardEl.innerHTML = html;
+        grid.appendChild(cardEl);
+      });
+      return;
+    }
+
+    // باقي المدارس (عادي)
+    PAYMENT_ITEMS.forEach(item => {
+      const grade = document.getElementById('gradeSelect').value;
+      const price = stage ? getStagePrice(stage, item, grade) : null;
+      const isSelected = !!selectedItems[item];
+      const isVariable = selectedItems[item]?.variable || false;
+      const customPrice = selectedItems[item]?.customPrice || "";
+      const isFree = selectedItems[item]?.free || false;
+      const forceVariable = (item === "رحلات" || item === "إيرادات أخرى");
+      const isApp = (item === "أبليكيشن");
+      const cardEl = document.createElement("div");
+      cardEl.className = "payment-item-card " + (isSelected ? "selected" : "");
+      cardEl.onclick = () => togglePaymentItem(item, price || 0);
+      let html = `<div class="item-check">${isSelected ? "&#10003;" : ""}</div><div class="item-name">${item}</div>`;
+      if (forceVariable) html += `<div class="item-price text-muted">سعر متغير</div>`;
+      else if (isApp && isSelected && isFree) html += `<div class="item-price" style="color:var(--success,#27ae60)">مجاني</div>`;
+      else if (isSelected && selectedItems[item]?.fromUniformPage) html += `<div class="item-price">${formatCurrency(selectedItems[item].price)}</div>`;
+      else html += price ? `<div class="item-price">${formatCurrency(price)}</div>` : `<div class="item-price text-muted">اختر المرحلة اولا</div>`;
+      html += uniformChoiceHtml(item);
+      if (isSelected && selectedItems[item]?.fromUniformPage) html += `<div style="font-size:0.68rem;color:var(--primary);font-weight:800;margin-top:4px">من صفحة الاختيار</div>`;
+      if (isSelected && isApp) html += `<div onclick="event.stopPropagation()" style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:0.75rem"><input type="checkbox" id="free_${item}" ${isFree ? "checked" : ""} onchange="toggleFreeItem('${item}', this.checked)"/><label for="free_${item}" style="cursor:pointer;color:var(--text-light)">مجاني</label></div>`;
+      if (isSelected && !forceVariable && !isApp) html += `<div onclick="event.stopPropagation()" style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:0.75rem"><input type="checkbox" id="var_${item}" ${isVariable ? "checked" : ""} onchange="toggleVariablePrice('${item}', this.checked)"/><label for="var_${item}" style="cursor:pointer;color:var(--text-light)">سعر متغير</label></div>`;
+      if (isSelected && (isVariable || forceVariable)) html += `<div onclick="event.stopPropagation()" style="margin-top:6px"><input type="number" class="form-input" style="font-size:0.8rem;padding:0.3rem 0.5rem;height:auto" placeholder="ادخل السعر" min="0" value="${customPrice}" oninput="setCustomPrice('${item}', this.value)"/></div>`;
+      cardEl.innerHTML = html;
+      grid.appendChild(cardEl);
+    });
+  }
+
+  // Cardiff: toggle قسط المصروفات الدراسية
+  const FULL_FEES_ITEM = 'مصروفات دراسية';
+  const INSTALLMENT_ITEMS = ['مصروفات - قسط 1', 'مصروفات - قسط 2'];
+
+  function clearConflictingFeeItems(item) {
+    if (item === FULL_FEES_ITEM) {
+      INSTALLMENT_ITEMS.forEach(i => delete selectedItems[i]);
+    } else if (INSTALLMENT_ITEMS.includes(item)) {
+      delete selectedItems[FULL_FEES_ITEM];
+    }
+  }
+
+  function toggleInstallment(label, instPrice, totalFees) {
+    const stage = document.getElementById('stageSelect').value;
+    const grade = document.getElementById('gradeSelect').value;
+    if (!stage) { showAlert('من فضلك اختر المرحلة اولا'); return; }
+    if (!grade) { showAlert('من فضلك اختر الصف أولا'); return; }
+    if (stage === 'semi_international' && !document.getElementById('paymentTierSelect').value) {
+      showAlert('من فضلك اختر نوع الدفعة أولا'); return;
+    }
+    if (selectedItems[label]) { delete selectedItems[label]; }
+    else {
+      clearConflictingFeeItems(label);
+      delete selectedItems[FULL_FEES_ITEM];
+      selectedItems[label] = { price: instPrice, discount: 0, totalFees, isInstallment: true };
+    }
+    renderPaymentItems(stage);
+    updateSelectedSummary();
+    updateDiscountFields();
+    calcDebt();
+  }
+
+  /** إيرادات أخرى فقط — مش محتاج مرحلة ولا صف */
+  function isOtherRevenueOnlySelection(extraItem) {
+    const keys = Object.keys(selectedItems);
+    const set = new Set(keys);
+    if (extraItem) set.add(extraItem);
+    if (set.size === 0) return false;
+    return [...set].every(k => k === 'إيرادات أخرى');
+  }
+
+  function updateStageGradeRequiredUI() {
+    const optional = isOtherRevenueOnlySelection();
+    const stageMark = document.getElementById('stageRequiredMark');
+    const gradeMark = document.getElementById('gradeRequiredMark');
+    if (stageMark) stageMark.style.display = optional ? 'none' : '';
+    if (gradeMark) gradeMark.style.display = optional ? 'none' : '';
+  }
+
+  function togglePaymentItem(item, price) {
+    const stage = document.getElementById('stageSelect').value;
+    const isOtherRev = item === 'إيرادات أخرى';
+    // إيرادات أخرى تتعمل من غير مرحلة/صف؛ باقي البنود تحتاج مرحلة
+    if (!stage && !isOtherRev) { showAlert('من فضلك اختر المرحلة اولا'); return; }
+    if (isCardiff && stage === 'semi_international' && !document.getElementById('paymentTierSelect').value) {
+      showAlert('من فضلك اختر نوع الدفعة اولا'); return;
+    }
+    if (selectedItems[item]) { delete selectedItems[item]; }
+    else {
+      clearConflictingFeeItems(item);
+      selectedItems[item] = { price: price||0, discount: 0 };
+      if (isOtherRev) {
+        selectedItems[item].variable = true;
+        selectedItems[item].customPrice = selectedItems[item].customPrice || '';
+      }
+    }
+    renderPaymentItems(stage || null);
+    updateSelectedSummary();
+    updateDiscountFields();
+    updateStageGradeRequiredUI();
+    calcDebt();
+  }
+
+  function toggleFreeItem(item, isFree) {
+    if (!selectedItems[item]) return;
+    const stage = document.getElementById('stageSelect').value;
+    selectedItems[item].free = isFree;
+    selectedItems[item].price = isFree ? 0 : (getStagePrice(stage, item, document.getElementById('gradeSelect').value) || 0);
+    selectedItems[item].customPrice = '';
+    renderPaymentItems(stage);
+    updateSelectedSummary();
+    calcDebt();
+  }
+
+  function toggleVariablePrice(item, isVariable) {
+    if (!selectedItems[item]) return;
+    const stage = document.getElementById('stageSelect').value;
+    selectedItems[item].variable = isVariable;
+    if (isVariable) {
+      selectedItems[item].customPrice = '';
+      selectedItems[item].price = 0;
+    } else {
+      selectedItems[item].price = getStagePrice(stage, item, document.getElementById('gradeSelect').value) || 0;
+      selectedItems[item].customPrice = '';
+    }
+    renderPaymentItems(stage);
+    updateSelectedSummary();
+    calcDebt();
+  }
+
+  function setCustomPrice(item, val) {
+    if (!selectedItems[item]) return;
+    selectedItems[item].customPrice = val;
+    selectedItems[item].price = parseFloat(val) || 0;
+    updateSelectedSummary();
+    calcDebt();
+  }
+
+  function updateSelectedSummary() {
+    const summary = document.getElementById('selectedSummary');
+    const list = document.getElementById('selectedItemsList');
+    const badge = document.getElementById('selectedCountBadge');
+    const keys = Object.keys(selectedItems);
+    if (keys.length === 0) { summary.classList.remove('show'); badge.style.display='none'; return; }
+    summary.classList.add('show');
+    badge.style.display = 'inline';
+    badge.textContent = keys.length + ' بنود';
+    let total = 0;
+    list.innerHTML = keys.map(item => {
+      const price = selectedItems[item].price;
+      total += price;
+      return `<div class="selected-item-row"><span>${escapeHtml(item)}</span><span style="font-weight:700;color:var(--primary)">${formatCurrency(price)}</span></div>`;
+    }).join('');
+    document.getElementById('suggestedTotal').textContent = formatCurrency(total);
+    const amountInput = document.getElementById('amountInput');
+    amountInput.value = total; calcDebt();
+  }
+
+  function updateDiscountFields() {
+    const section = document.getElementById('discountSection');
+    const container = document.getElementById('discountFields');
+    const keys = Object.keys(selectedItems);
+    if (keys.length === 0) { section.style.display='none'; return; }
+    section.style.display = 'block';
+    container.innerHTML = keys.map(item => `
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem">
+        <span style="flex:1;font-size:0.85rem;font-weight:600">${item}</span>
+        <input type="number" class="form-input" style="width:100px;text-align:center"
+          placeholder="0" min="0" max="${Math.max(0, Number(selectedItems[item].price) || 0)}" step="0.01"
+          id="disc_${item.replace(/\s/g,'_')}"
+          oninput="updateItemDiscount('${item}',this.value);calcDebt();"
+          value="${selectedItems[item].discount||''}" />
+        <span style="font-size:0.8rem;color:var(--text-light)">ج.م</span>
+        <span id="discval_${item.replace(/\s/g,'_')}" class="discount-result"></span>
+      </div>`).join('');
+    updateDiscountPreviews();
+  }
+
+  function updateItemDiscount(item, value) {
+    if (selectedItems[item]) {
+      const price = Math.max(0, Number(selectedItems[item].price) || 0);
+      selectedItems[item].discount = Math.min(price, Math.max(0, parseFloat(value) || 0));
+      selectedItems[item].discountType = 'amount';
+    }
+    updateDiscountPreviews();
+  }
+
+  function getItemDiscountAmount(value) {
+    const price = Math.max(0, Number(value.price) || 0);
+    return Math.min(price, Math.max(0, Number(value.discount) || 0));
+  }
+
+  function getItemNetPrice(value) {
+    return Math.max(0, (Number(value.price) || 0) - getItemDiscountAmount(value));
+  }
+
+  function updateDiscountPreviews() {
+    Object.keys(selectedItems).forEach(item => {
+      const disc = selectedItems[item].discount||0;
+      const el = document.getElementById('discval_'+item.replace(/\s/g,'_'));
+      if (el && disc > 0) { el.textContent = '- ' + formatCurrency(getItemDiscountAmount(selectedItems[item])); }
+      else if (el) { el.textContent = ''; }
+    });
+  }
+
+  function getTotalAfterDiscount() {
+    return Object.values(selectedItems).reduce((sum,v) => sum + getItemNetPrice(v), 0);
+  }
+
+  function calcDebt() {
+    const totalDue = getTotalAfterDiscount();
+    const paid = parseFloat(document.getElementById('amountInput').value)||0;
+    const debtPreview = document.getElementById('debtPreview');
+    const summaryBox = document.getElementById('paymentSummaryBox');
+    const summaryContent = document.getElementById('paymentSummaryContent');
+    if (Object.keys(selectedItems).length === 0) { debtPreview.style.display='none'; summaryBox.style.display='none'; return; }
+    const debt = totalDue - paid;
+    summaryBox.style.display = 'block';
+    let rows = Object.entries(selectedItems).map(([item,v]) => {
+      const discountAmount = getItemDiscountAmount(v);
+      const disc = discountAmount>0?` (خصم ${formatCurrency(discountAmount)})`:'';
+      const net = getItemNetPrice(v);
+      return `<div class="payment-summary-row"><span>${item}${disc}</span><span>${formatCurrency(net)}</span></div>`;
+    }).join('');
+    summaryContent.innerHTML = rows + `
+      <div class="payment-summary-row" style="color:var(--text-light)"><span>الاجمالي بعد الخصومات</span><span>${formatCurrency(totalDue)}</span></div>
+      <div class="payment-summary-row"><span>المدفوع</span><span style="color:#27ae60;font-weight:700">${formatCurrency(paid)}</span></div>
+      ${debt>0?`<div class="payment-summary-total"><span>المديونية</span><span style="color:#c0392b">${formatCurrency(debt)}</span></div>`:
+       debt<0?`<div class="payment-summary-total"><span>زيادة مدفوعة</span><span style="color:#27ae60">${formatCurrency(Math.abs(debt))}</span></div>`:
+       `<div class="payment-summary-total"><span>تم الدفع بالكامل</span><span style="color:#27ae60">مكتمل</span></div>`}`;
+    if (debt>0&&paid>0) { debtPreview.style.display='block'; debtPreview.innerHTML=`<span class="debt-badge">مديونية: ${formatCurrency(debt)}</span>`; }
+    else { debtPreview.style.display='none'; }
+  }
+
+  function generateReceiptNumber() {
+    const now = new Date();
+    const y=now.getFullYear(), m=String(now.getMonth()+1).padStart(2,'0'), d=String(now.getDate()).padStart(2,'0');
+    document.getElementById('receiptNumber').value = `REC-${y}${m}${d}-${String(Math.floor(Math.random()*9000)+1000)}`;
+  }
+
+  function showAlert(msg, type='error') {
+    const el = document.getElementById('formAlert');
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(()=>el.classList.add('hidden'),5000);
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  async function saveTransaction() {
+    const studentName = document.getElementById('studentName').value.trim();
+    const stage = document.getElementById('stageSelect').value;
+    const grade = document.getElementById('gradeSelect').value;
+    const amount = parseFloat(document.getElementById('amountInput').value) || 0;
+    const paymentType = document.getElementById('paymentType').value;
+    const receiptNumber = document.getElementById('receiptNumber').value.trim();
+    const date = document.getElementById('dateInput').value;
+    const notes = document.getElementById('notes').value.trim();
+    if (!studentName) return showAlert('من فضلك ادخل اسم الطالب');
+    if (Object.keys(selectedItems).length===0) return showAlert('من فضلك اختر بند الدفع');
+    const otherRevOnly = isOtherRevenueOnlySelection();
+    if (!otherRevOnly && !stage) return showAlert('من فضلك اختر المرحلة');
+    if (!otherRevOnly && isCardiff && stage === 'semi_international' && !document.getElementById('paymentTierSelect').value) return showAlert('من فضلك اختر نوع الدفعة');
+    if (!otherRevOnly && isCardiff && stage === 'semi_international' && document.getElementById('paymentTierSelect').value === 'golden' && String(grade).startsWith('Prep')) return showAlert('مفيش دفعة ذهبية للإعدادي — اختار دفعة عادية');
+    if (!otherRevOnly && !grade) return showAlert('من فضلك اختر الصف');
+    const allFree = getTotalAfterDiscount() <= 0;
+    if (!allFree && (!amount||amount<=0)) return showAlert('من فضلك ادخل مبلغ صحيح');
+    if (!paymentType) return showAlert('من فضلك اختر طريقة الدفع');
+    if (!receiptNumber) return showAlert('من فضلك ادخل رقم الايصال');
+    if (!date) return showAlert('من فضلك اختر التاريخ');
+    const totalDue = getTotalAfterDiscount();
+    if (amount > totalDue + 0.001) {
+      return showAlert('المبلغ المدفوع أكبر من المستحق. عدّل المبلغ أو البنود — لا يُسمح بتسجيل زيادة.');
+    }
+    const btn = document.getElementById('saveBtn');
+    btn.disabled=true; btn.textContent='جاري الحفظ...';
+    try {
+      const school = SESSION.getSchool();
+      const debt = Math.max(0, totalDue - amount);
+      const itemsList = Object.entries(selectedItems).map(([item,v])=>({
+        item,
+        price: v.price,
+        discount: getItemDiscountAmount(v),
+        discountType: 'amount',
+        netPrice: getItemNetPrice(v)
+      }));
+      const paymentItem = itemsList.map(i=>i.item).join(' + ');
+      const stageName = getStageData(stage)?.labelAr || stage || (otherRevOnly ? 'إيرادات أخرى' : '');
+      const paymentTier = isCardiff ? (stage === 'semi_international' ? document.getElementById('paymentTierSelect').value : null) : null;
+      const paymentTierName = isCardiff ? (stage === 'semi_international' ? (document.getElementById('paymentTierSelect').options[document.getElementById('paymentTierSelect').selectedIndex]?.text || '') : null) : null;
+
+      // رقم الإيصال لازم يكون مش متكرر في المدرسة
+      const dupSnap = await db.collection('transactions')
+        .where('schoolId', '==', schoolId)
+        .where('receiptNumber', '==', receiptNumber)
+        .limit(1).get();
+      if (!dupSnap.empty) {
+        generateReceiptNumber();
+        throw new Error(`رقم الإيصال ${receiptNumber} متسجل قبل كده — اتعمل رقم جديد، راجعه واحفظ تاني`);
+      }
+
+      // لو الطالب عليه مديونية مفتوحة على نفس البند في نفس السنة: الصح إنها تتسدد من صفحة المديونيات
+      // (التحصيل من هنا بيعمل مستحق جديد كامل — يعني نفس البند يتحسب مرتين)
+      const newParts = paymentItem.split('+').map(s => s.trim()).filter(Boolean);
+      const openSnap = await db.collection('debts')
+        .where('schoolId', '==', schoolId)
+        .where('studentName', '==', studentName)
+        .where('remaining', '>', 0)
+        .get();
+      const thisYear = getAcademicYear(date);
+      const clash = openSnap.docs.map(d => d.data()).filter(d => {
+        const dy = d.academicYear || getAcademicYear(d.date);
+        if (dy && thisYear && dy !== thisYear) return false;
+        const parts = String(d.paymentItem || '').split('+').map(s => s.trim());
+        return parts.some(p => newParts.includes(p));
+      });
+      if (clash.length) {
+        const list = clash.map(d => `${d.paymentItem}: متبقي ${formatCurrency(d.remaining)}`).join('\n');
+        if (!confirm(`الطالب عليه مديونية مفتوحة على نفس البند:\n${list}\n\nلو بيدفع الباقي، سدّده من صفحة المديونيات (زرار تسوية) — مش من هنا.\n\nموافق = تسجّل إيصال جديد منفصل بمستحق جديد\nإلغاء = ترجع`)) {
+          throw new Error('اتلغى — سدّد المديونية من صفحة المديونيات');
+        }
+      }
+
+      const txRef = db.collection('transactions').doc();
+      let debtDocId = null;
+
+      await db.runTransaction(async (t) => {
+        if (debt > 0) {
+          {
+            const debtRef = db.collection('debts').doc();
+            debtDocId = debtRef.id;
+            t.set(debtRef, {
+              schoolId, studentName, stage, grade,
+              stageName, paymentItem,
+              paymentTier: paymentTier || null,
+              paymentTierName: paymentTierName || null,
+              totalDue, paid: amount, remaining: debt,
+              transactionId: txRef.id, date,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              academicYear: getAcademicYear(date)
+            });
+          }
+        }
+
+        const uniItem = selectedItems['يونيفورم'];
+        const transaction = {
+          schoolId, schoolName:school.name, studentName, stage, stageName,
+          paymentTier, paymentTierName, grade,
+          paymentItems: itemsList, paymentItem,
+          totalDue, amount, debt, hasDebt: debt > 0,
+          paymentType, paymentTypeName:PAYMENT_TYPES.find(p=>p.value===paymentType)?.label||paymentType,
+          receiptNumber, date, notes, createdBy:session.email,
+          createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+          ...txDateFields(date),
+          ...(uniItem && uniItem.uniformDetails ? { uniformDetails: uniItem.uniformDetails } : {}),
+          ...(debtDocId ? { debtId: debtDocId } : {}),
+          ...(_shu2onStudentId ? { shu2onStudentId: _shu2onStudentId } : {})
+        };
+        t.set(txRef, transaction);
+      });
+
+      showAlert('تم حفظ التحصيل بنجاح!'+(debt>0?` - مديونية: ${formatCurrency(debt)}`:''), 'success');
+      loadTodayTransactions();
+
+      // إشعار فوري للأدمن: اسم المدرسة + البيان (البند) + الطالب + المبلغ
+      if (typeof notifyAdminsOfPayment === 'function') {
+        notifyAdminsOfPayment({
+          schoolId,
+          schoolName: school.name,
+          studentName,
+          amount,
+          paymentItem,
+          paymentType,
+          paymentTypeName: PAYMENT_TYPES.find(p => p.value === paymentType)?.label || paymentType,
+          notes: (typeof notes !== 'undefined' ? notes : '') || '',
+          createdBy: session.email
+        }).catch(() => {});
+      }
+
+      if (_shu2onStudentId) {
+        db.collection('studentAffairs').doc(_shu2onStudentId).update({
+          status: 'active',
+          collectedBy: session.email,
+          collectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          transactionId: txRef.id
+        }).catch(e => console.warn('shu2on collected update failed:', e));
+      }
+      document.getElementById('studentName').value='';
+      document.getElementById('amountInput').value='';
+      document.getElementById('notes').value='';
+      document.getElementById('paymentType').value='';
+      document.getElementById('debtIndicator').style.display='none';
+      document.getElementById('debtPreview').style.display='none';
+      document.getElementById('paymentSummaryBox').style.display='none';
+      selectedItems={};
+      renderPaymentItems(document.getElementById('stageSelect').value);
+      updateSelectedSummary(); updateDiscountFields(); updateStageGradeRequiredUI(); generateReceiptNumber();
+    } catch(err) { console.error(err); showAlert('حدث خطا: '+err.message); }
+    finally { btn.disabled=false; btn.innerHTML='حفظ التحصيل'; }
+  }
+
+  async function checkStudentDebt() {
+    const name = document.getElementById('studentName').value.trim();
+    const indicator = document.getElementById('debtIndicator');
+    if (!name||name.length<3) { indicator.style.display='none'; return; }
+    try {
+      const snap = await db.collection('debts').where('schoolId','==',schoolId).where('studentName','==',name).where('remaining','>',0).get();
+      if (!snap.empty) {
+        let totalDebt=0; let items=[];
+        snap.forEach(doc=>{const d=doc.data();totalDebt+=d.remaining||0;items.push(d.paymentItem);});
+        indicator.style.display='block';
+        indicator.innerHTML=`<span class="debt-badge">لدى هذا الطالب مديونية: ${formatCurrency(totalDebt)} (${escapeHtml(items.join(', '))})</span>`;
+      } else { indicator.style.display='none'; }
+    } catch(e) {
+      console.error('checkStudentDebt', e);
+      indicator.style.display='none';
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('studentName').value='';
+    document.getElementById('stageSelect').value='';
+    document.getElementById('gradeSelect').innerHTML='<option value="">اختر الصف اولا</option>';
+    document.getElementById('amountInput').value='';
+    document.getElementById('paymentType').value='';
+    document.getElementById('notes').value='';
+    document.getElementById('dateInput').value=localDateStr();
+    document.getElementById('stageIndicator').style.display='none';
+    document.getElementById('debtIndicator').style.display='none';
+    document.getElementById('debtPreview').style.display='none';
+    const tierSelect = document.getElementById('paymentTierSelect');
+    if (tierSelect) { tierSelect.value=''; document.getElementById('paymentTierGroup').classList.add('hidden'); }
+    document.getElementById('paymentSummaryBox').style.display='none';
+    document.getElementById('discountSection').style.display='none';
+    selectedItems={}; renderPaymentItems(null); updateSelectedSummary(); updateStageGradeRequiredUI(); generateReceiptNumber();
+    _studentClassroom = '';
+    _shu2onStudentId = null;
+  }
+
+  function previewReceipt() {
+    const studentName=document.getElementById('studentName').value.trim()||'اسم الطالب';
+    const grade=document.getElementById('gradeSelect').value||'';
+    const stage=document.getElementById('stageSelect').value;
+    const amount=document.getElementById('amountInput').value||'0';
+    const paymentType=document.getElementById('paymentType').value;
+    const receiptNumber=document.getElementById('receiptNumber').value;
+    const date=document.getElementById('dateInput').value;
+    const school=SESSION.getSchool();
+    const paymentTypeName=PAYMENT_TYPES.find(p=>p.value===paymentType)?.label||paymentType;
+    const totalDue=getTotalAfterDiscount();
+    const debt=totalDue-parseFloat(amount);
+    const stageName=stage?(getStageData(stage)?.labelAr||stage):'';
+    const rHTML=buildReceiptHTML({
+      studentName, grade, stageName, classroom: _studentClassroom,
+      receiptNumber, date, paymentTypeName, amount, totalDue, debt, school
+    });
+    document.getElementById('receiptPreviewContent').innerHTML=rHTML;
+    document.getElementById('receiptModal').classList.remove('hidden');
+  }
+
+  function buildReceiptHTML({ studentName, grade, stageName, classroom, receiptNumber, date, paymentTypeName, amount, totalDue, debt, school }) {
+    const logoFile = school?.receiptLogo || school?.logo || '';
+    const logoSrc = logoFile ? new URL(logoFile, window.location.href).href : '';
+    return `<div style="width:100%;font-family:Arial,'Cairo',sans-serif;">${singleReceipt({
+      studentName, grade, stageName, classroom, receiptNumber, date, paymentTypeName,
+      amount, totalDue, debt, logoSrc
+    })}</div>`;
+  }
+
+  function singleReceipt({ studentName, grade, stageName, classroom, receiptNumber, date, paymentTypeName, amount, totalDue, debt, logoSrc }) {
+    let dayNameEn = '';
+    let dateFmt = date || '';
+    if (date) {
+      const d0 = new Date(date + 'T00:00:00');
+      dayNameEn = d0.toLocaleDateString('en-US', { weekday: 'long' });
+      const dd = String(d0.getDate()).padStart(2, '0');
+      const mm = String(d0.getMonth() + 1).padStart(2, '0');
+      dateFmt = `${dd}/${mm}/${d0.getFullYear()}`;
+    }
+    const n = parseFloat(amount) || 0;
+    const amtStr = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const classVal = classroom || stageName || '—';
+    function biRow(en, ar, value, gray, last) {
+      const bg = gray ? '#f2f2f2' : '#ffffff';
+      const bb = last ? 'border-bottom:1px solid #222;' : '';
+      return `<div style="display:grid;grid-template-columns:1.15fr 1.7fr 1.15fr;border:1px solid #222;border-bottom:none;${bb}background:${bg};">
+        <div style="padding:9px 12px;font-size:13px;font-weight:800;text-align:left;letter-spacing:0.2px;">${en}</div>
+        <div style="padding:9px 12px;font-size:14px;font-weight:800;text-align:center;border-left:1px solid #d0d0d0;border-right:1px solid #d0d0d0;">${escapeHtml(value) || '—'}</div>
+        <div style="padding:9px 12px;font-size:13px;font-weight:800;text-align:right;direction:rtl;">${ar}</div>
+      </div>`;
+    }
+    const debtNote = (debt > 0.001) ? `<div style="margin-top:8px;font-size:11px;font-weight:700;color:#333;text-align:center;">Remaining / المتبقي: ${typeof formatCurrency==='function'?formatCurrency(debt):debt}</div>` : '';
+    const methodRow = paymentTypeName ? biRow('Payment Method', 'طريقة الدفع', paymentTypeName, false, true) : '';
+    return `<div style="width:100%;max-width:720px;margin:0 auto;background:#fff;color:#000;direction:ltr;border:1px solid #111;">
+      <div style="padding:18px 18px 12px;text-align:center;">
+        ${logoSrc ? `<img src="${logoSrc}" alt="" style="height:118px;width:auto;max-width:260px;object-fit:contain;" onerror="this.style.display='none'"/>` : ''}
+      </div>
+      <div style="height:2px;background:#111;margin:0 10px;"></div>
+      <div style="background:#000;color:#fff;text-align:center;font-size:16px;font-weight:800;letter-spacing:2px;padding:9px 12px;margin:8px 0 10px;">
+        RECEIPT VOUCHER
+      </div>
+      <div style="padding:0 18px 16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:13px;font-weight:800;">
+          <div><span style="color:#595959;">Date</span> &nbsp; ${dateFmt}</div>
+          <div><span style="color:#595959;">Day</span> &nbsp; ${dayNameEn || '—'}</div>
+          <div style="direction:ltr;"><span style="color:#595959;">No.</span> &nbsp; ${escapeHtml(receiptNumber) || '—'}</div>
+        </div>
+        ${biRow('Student Name', 'اسم الطالب', studentName, true, false)}
+        ${biRow('Grade', 'الصف', grade, false, false)}
+        ${biRow('Class', 'الفصل', classVal, true, !methodRow)}
+        ${methodRow}
+        <div style="display:grid;grid-template-columns:1.15fr 1.7fr 1.15fr;background:#000;color:#fff;margin-top:14px;border:2px solid #000;">
+          <div style="padding:12px 12px;font-size:14px;font-weight:800;text-align:left;">Amount Paid</div>
+          <div style="padding:10px 12px;font-size:22px;font-weight:900;text-align:center;letter-spacing:0.5px;">${amtStr}</div>
+          <div style="padding:12px 12px;font-size:14px;font-weight:800;text-align:right;direction:rtl;">المبلغ المدفوع</div>
+        </div>
+        ${debtNote}
+        <div style="text-align:center;margin-top:16px;font-size:11px;font-style:italic;color:#808080;">Thank you for your payment &nbsp;|&nbsp; شكراً لسدادكم</div>
+      </div>
+    </div>`;
+  }
+
+  function printReceipt() {
+    const studentName=document.getElementById('studentName').value.trim()||'اسم الطالب';
+    const grade=document.getElementById('gradeSelect').value||'';
+    const stage=document.getElementById('stageSelect').value;
+    const amount=document.getElementById('amountInput').value||'0';
+    const paymentType=document.getElementById('paymentType').value;
+    const receiptNumber=document.getElementById('receiptNumber').value;
+    const date=document.getElementById('dateInput').value;
+    const school=SESSION.getSchool();
+    const paymentTypeName=PAYMENT_TYPES.find(p=>p.value===paymentType)?.label||paymentType;
+    const totalDue=getTotalAfterDiscount();
+    const debt=totalDue-parseFloat(amount);
+    const stageName=stage?(getStageData(stage)?.labelAr||stage):'';
+    const rHTML=buildReceiptHTML({
+      studentName, grade, stageName, classroom: _studentClassroom,
+      receiptNumber, date, paymentTypeName, amount, totalDue, debt, school
+    });
+    const win=window.open('','_blank');
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>
+      @page{size:A5 landscape;margin:8mm}
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:Arial,'Cairo',sans-serif;background:white;color:#000;}
+      @media print{body{padding:0;}}
+    </style></head><body>${rHTML}<script>setTimeout(function(){window.print();setTimeout(function(){window.close();},500);},600);<\/script></body></html>`);
+    win.document.close();
+  }
+
+  function closeModal(id){document.getElementById(id).classList.add('hidden');}
+
+  async function loadTodayTransactions() {
+    const todayStr=localDateStr();
+    const container=document.getElementById('todayTransactions');
+    try {
+      const snap=await db.collection('transactions').where('schoolId','==',schoolId).where('date','==',todayStr).get();
+      todayTransactions=[]; let total=0;
+      if (snap.empty) {
+        container.innerHTML=`<div class="empty-state" style="padding:2rem"><div class="empty-state-title">لا توجد تحصيلات اليوم</div></div>`;
+      } else {
+        container.innerHTML='';
+        snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(doc=>{
+          const d={id:doc.id,...doc.data()};
+          todayTransactions.push(d); total+=d.amount||0;
+          const div=document.createElement('div');
+          div.className='today-item';
+          div.innerHTML=`<div style="flex:1">
+            <div class="today-student">${escapeHtml(d.studentName)}</div>
+            <div class="today-details">${escapeHtml(d.paymentItem)} - ${escapeHtml(d.grade)} - ${escapeHtml(d.paymentTypeName||d.paymentType)}</div>
+            ${d.debt>0?`<div class="today-details" style="color:#c0392b;font-weight:700">مديونية: ${formatCurrency(d.debt)}</div>`:''}
+            ${d.notes?`<div class="today-details">${escapeHtml(d.notes)}</div>`:''}
+          </div><div>
+            <div class="today-amount">${formatCurrency(d.amount)}</div>
+            <div style="text-align:left;margin-top:4px;display:flex;flex-direction:column;gap:3px">
+              <button onclick="openEditModal('${escapeHtml(d.id)}')" class="btn btn-sm" style="padding:2px 8px;font-size:0.7rem;color:var(--primary);background:none;border:1px solid var(--primary);border-radius:4px;cursor:pointer">✏ تعديل</button>
+              <button onclick="deleteTransaction('${escapeHtml(d.id)}')" class="btn btn-sm" style="padding:2px 8px;font-size:0.7rem;color:var(--danger);background:none;border:none;cursor:pointer">🗑 حذف</button>
+            </div></div>`;
+          container.appendChild(div);
+        });
+      }
+      document.getElementById('todayTotalDisplay').textContent=formatCurrency(total);
+      document.getElementById('todayCountDisplay').textContent=snap.size+' عملية';
+    } catch(err){console.error(err);container.innerHTML=`<div class="alert alert-error" style="margin:1rem">تعذر التحميل</div>`;}
+  }
+
+  async function deleteTransaction(id){
+    if (!confirm('هل تريد حذف هذه العملية؟')) return;
+    try {
+      // جيب بيانات الـ transaction الأول قبل الحذف
+      const txSnap = await db.collection('transactions').doc(id).get();
+      if (txSnap.exists && Array.isArray(txSnap.data().refunds) && txSnap.data().refunds.length) {
+        if (!confirm('الإيصال ده عليه استرداد مسجّل في المصروفات. لو اتحذف، مصروف الاسترداد هيفضل موجود من غير إيصال.\n\nتحذف برضو؟')) return;
+      }
+      if (txSnap.exists && txSnap.data().isDebtSettlement) {
+        // حذف إيصال تسوية: ترجيع المبلغ للدين وللإيصالات الأصلية في نفس الوقت
+        const tx = txSnap.data();
+        const batch = db.batch();
+        if (tx.originalDebtId) {
+          const dRef = db.collection('debts').doc(tx.originalDebtId);
+          const dSnap = await dRef.get();
+          if (dSnap.exists) {
+            const dd = dSnap.data();
+            const amt = Number(tx.amount) || 0;
+            batch.update(dRef, {
+              paid: Math.max(0, (Number(dd.paid) || 0) - amt),
+              remaining: (Number(dd.remaining) || 0) + amt,
+              status: 'partial',
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+        }
+        for (const a of (tx.settledTxAllocations || [])) {
+          const oRef = db.collection('transactions').doc(a.id);
+          const oSnap = await oRef.get();
+          if (oSnap.exists) {
+            const nd = (Number(oSnap.data().debt) || 0) + (Number(a.amount) || 0);
+            batch.update(oRef, { debt: nd, hasDebt: nd > 0 });
+          }
+        }
+        batch.delete(db.collection('transactions').doc(id));
+        await batch.commit();
+        showAlert('تم حذف إيصال التسوية ورجعت المديونية', 'success');
+        if (typeof notifyAdminActivity === 'function') {
+          notifyAdminActivity('حذف تسوية مديونية', `عملية رقم ${id}`, { type: 'collection_delete', url: 'collection.html' });
+        }
+        loadTodayTransactions();
+        return;
+      }
+      if (txSnap.exists) {
+        const tx = txSnap.data();
+        const txDebt = tx.debt || 0;
+        // لو فيها مديونية، اعكس تأثيرها على debts collection
+        if (txDebt > 0) {
+          // استخدم debtId المخزّن مباشرة لو موجود، وإلا ارجع للبحث القديم
+          let debtDocRef = null;
+          if (tx.debtId) {
+            debtDocRef = db.collection('debts').doc(tx.debtId);
+            const debtDocSnap = await debtDocRef.get();
+            if (!debtDocSnap.exists) debtDocRef = null;
+          }
+          if (!debtDocRef) {
+            const debtSnap = await db.collection('debts')
+              .where('schoolId',    '==', schoolId)
+              .where('studentName', '==', tx.studentName)
+              .where('paymentItem', '==', tx.paymentItem)
+              .get();
+            const openDebts = debtSnap.docs.filter(d => (d.data().remaining || 0) > 0);
+            if (openDebts.length > 0) debtDocRef = db.collection('debts').doc(openDebts[0].id);
+          }
+          if (debtDocRef) {
+            const debtDocSnap = await debtDocRef.get();
+            if (debtDocSnap.exists) {
+              const debtData = debtDocSnap.data();
+              const newTotalDue  = Math.max(0, (debtData.totalDue  || 0) - (tx.totalDue || 0));
+              const newPaid      = Math.max(0, (debtData.paid      || 0) - (tx.amount || 0));
+              const newRemaining = Math.max(0, (debtData.remaining || 0) - txDebt);
+              // اتساق: المتبقي لا يتجاوز المستحق بعد التصحيح
+              const remaining = Math.min(newRemaining, Math.max(0, newTotalDue - newPaid));
+              if (remaining <= 0 && newPaid <= 0 && newTotalDue <= 0) {
+                await debtDocRef.delete();
+              } else {
+                await debtDocRef.update({
+                  totalDue:   newTotalDue,
+                  remaining:  remaining,
+                  paid:       newPaid,
+                  updatedAt:  firebase.firestore.FieldValue.serverTimestamp()
+                });
+              }
+            }
+          }
+        } else if (tx.debtId || (tx.totalDue > 0 && tx.amount > 0)) {
+          // معاملة بدون مديونية متبقية لكن مرتبطة بدين — اعكس paid/totalDue إن وُجد الدين
+          let debtDocRef = tx.debtId ? db.collection('debts').doc(tx.debtId) : null;
+          if (debtDocRef) {
+            const debtDocSnap = await debtDocRef.get();
+            if (debtDocSnap.exists) {
+              const debtData = debtDocSnap.data();
+              const newTotalDue = Math.max(0, (debtData.totalDue || 0) - (tx.totalDue || 0));
+              const newPaid = Math.max(0, (debtData.paid || 0) - (tx.amount || 0));
+              const remaining = Math.max(0, newTotalDue - newPaid);
+              if (remaining <= 0 && newPaid <= 0 && newTotalDue <= 0) {
+                await debtDocRef.delete();
+              } else {
+                await debtDocRef.update({
+                  totalDue: newTotalDue,
+                  paid: newPaid,
+                  remaining,
+                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+              }
+            }
+          }
+        }
+      }
+      await db.collection('transactions').doc(id).delete();
+      showAlert('تم الحذف', 'success');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('حذف تحصيل', `عملية رقم ${id}`, { type: 'collection_delete', url: 'collection.html' });
+      }
+      loadTodayTransactions();
+    } catch(err) {
+      showAlert('خطأ في الحذف: ' + err.message);
+    }
+  }
+
+  // أسماء كل طلاب Stanford 2 (من stanford2-students.js) — بتتضاف للاقتراحات لمدرسة Stanford 2 فقط
+  function withStanford2Names(arr){
+    const isS2 = schoolId === 'stanford2';
+    if (!isS2 || !Array.isArray(window.STANFORD2_STUDENT_NAMES)) return arr;
+    return [...new Set([...arr, ...window.STANFORD2_STUDENT_NAMES])].sort((a,b)=>a.localeCompare(b,'ar'));
+  }
+
+  async function loadStudentSuggestions(){
+    // ── Cache في sessionStorage — مش بنعمل query كل ما حد يفتح الصفحة ──
+    const NAMES_KEY = `student_names_${schoolId}`;
+    const NAMES_TTL = 30 * 60 * 1000; // 30 دقيقة
+    try {
+      // جرب الـ cache الأول
+      const raw = sessionStorage.getItem(NAMES_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (Date.now() - obj.ts < NAMES_TTL) {
+          document.getElementById('studentSuggestions').innerHTML =
+            withStanford2Names(obj.names).map(n => `<option value="${escapeHtml(n)}">`).join('');
+          return; // ✅ صفر reads
+        }
+      }
+      // جيب من بداية السنة الدراسية الحالية — مش 3 أشهر
+      const snap = await db.collection('transactions')
+        .where('schoolId', '==', schoolId)
+        .where('date', '>=', ACADEMIC_YEAR_START)
+        .get();
+      const names = new Set();
+      snap.forEach(doc => { if (doc.data().studentName) names.add(doc.data().studentName); });
+      const namesArr = [...names].sort();
+      // احفظ في cache
+      sessionStorage.setItem(NAMES_KEY, JSON.stringify({ names: namesArr, ts: Date.now() }));
+      document.getElementById('studentSuggestions').innerHTML =
+        withStanford2Names(namesArr).map(n => `<option value="${escapeHtml(n)}">`).join('');
+    } catch(e) {
+      console.error('loadStudentSuggestions', e);
+    }
+  }
+
+  async function exportTodayPDF(){
+    const school=SESSION.getSchool();
+    const todayStr=localDateStr();
+    let total=0;
+    const rows=todayTransactions.map(d=>{
+      total+=d.amount;
+      return `<tr><td>${escapeHtml(d.studentName)}</td><td>${escapeHtml(d.grade)}</td><td>${escapeHtml(d.stageName)}</td><td>${escapeHtml(d.paymentItem)}</td><td>${formatCurrency(d.amount)}</td><td style="color:#c0392b">${d.debt>0?formatCurrency(d.debt):'-'}</td><td>${escapeHtml(d.paymentTypeName||d.paymentType)}</td><td>${escapeHtml(d.receiptNumber)}</td><td>${escapeHtml(d.notes||'-')}</td></tr>`;
+    }).join('');
+    const win=window.open('','_blank');
+    win.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>body{font-family:Cairo,sans-serif;padding:20px;direction:rtl;font-size:12px}h2{color:#1a3a6b}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#1a3a6b;color:white;padding:8px;text-align:right}td{padding:6px 8px;border-bottom:1px solid #eee}tr:nth-child(even){background:#f5f5f5}.total{margin-top:16px;font-size:14px;font-weight:800}@media print{body{padding:0}}</style></head><body>
+      <h2>${escapeHtml(school?.name)}</h2><div>كشف تحصيل يومي - ${formatDate(todayStr)} - السنة الدراسية ${ACADEMIC_YEAR}</div>
+      <table><thead><tr><th>الطالب</th><th>الصف</th><th>المرحلة</th><th>البند</th><th>المبلغ</th><th>المديونية</th><th>طريقة الدفع</th><th>رقم الايصال</th><th>ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="total">الاجمالي: ${formatCurrency(total)}</div>
+      <script>window.print();setTimeout(()=>window.close(),500)<\/script></body></html>`);
+  }
+
+  function getWeekNumber(d) {
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  }
+  init();
+
+  // ============================================================
+  // EDIT MODAL - تعديل التحصيل
+  // ============================================================
+  let editingDocId = null;
+
+  async function openEditModal(id) {
+    const doc = await db.collection('transactions').doc(id).get();
+    if (!doc.exists) return showAlert('لم يتم العثور على السجل');
+    const d = doc.data();
+    editingDocId = id;
+
+    document.getElementById('editStudentName').value = d.studentName || '';
+    document.getElementById('editGrade').value = d.grade || '';
+    document.getElementById('editAmount').value = d.amount || '';
+    document.getElementById('editDate').value = d.date || '';
+    document.getElementById('editPaymentType').value = d.paymentType || '';
+    document.getElementById('editPaymentItem').value = d.paymentItem || '';
+    document.getElementById('editNotes').value = d.notes || '';
+    document.getElementById('editReceiptNumber').value = d.receiptNumber || '';
+
+    document.getElementById('editModal').style.display = 'flex';
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+    editingDocId = null;
+  }
+
+  async function saveEdit() {
+    if (!editingDocId) return;
+    const studentName = document.getElementById('editStudentName').value.trim();
+    const grade       = document.getElementById('editGrade').value.trim();
+    const amount      = parseFloat(document.getElementById('editAmount').value);
+    const date        = document.getElementById('editDate').value;
+    const paymentType = document.getElementById('editPaymentType').value;
+    const paymentItem = document.getElementById('editPaymentItem').value.trim();
+    const notes       = document.getElementById('editNotes').value.trim();
+    const receiptNumber = document.getElementById('editReceiptNumber').value.trim();
+
+    if (!studentName) return showAlert('ادخل اسم الطالب');
+    if (!amount || amount <= 0) return showAlert('ادخل مبلغ صحيح');
+    if (!date) return showAlert('اختر التاريخ');
+    if (!paymentType) return showAlert('اختر طريقة الدفع');
+
+    const btn = document.getElementById('editSaveBtn');
+    btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+
+    try {
+      // جيب الـ transaction الأصلية
+      const origSnap = await db.collection('transactions').doc(editingDocId).get();
+      const orig = { ...origSnap.data(), schoolId: origSnap.data().schoolId || schoolId };
+      if (orig.isDebtSettlement && amount !== (Number(orig.amount) || 0)) {
+        throw new Error('مبلغ إيصال التسوية مش بيتعدل من هنا — احذف التسوية واعملها تاني من صفحة المديونيات');
+      }
+      const maxAllowed = (Number(orig.amount) || 0) + (Number(orig.debt) || 0);
+      if (!orig.isDebtSettlement && amount > maxAllowed + 0.001) {
+        throw new Error(`المبلغ أكبر من المستحق على الإيصال (${formatCurrency(maxAllowed)})`);
+      }
+
+      // المديونية بتتحرك بفرق المبلغ بس — التسويات والاستردادات اللي قبل كده ما بتضيعش
+      const { debt: newDebt, debtId } = orig.isDebtSettlement
+        ? { debt: 0, debtId: null }
+        : await applyTxAmountChangeToDebt(editingDocId, orig, amount, { studentName, grade, paymentItem, date });
+
+      const upd = {
+        studentName, grade, amount, date, paymentType,
+        paymentTypeName: PAYMENT_TYPES.find(p => p.value === paymentType)?.label || paymentType,
+        paymentItem, notes, receiptNumber,
+        debt: newDebt,
+        hasDebt: newDebt > 0,
+        ...txDateFields(date),
+        editedBy: session.email,
+        editedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (debtId) upd.debtId = debtId;
+      // البند اتغير — paymentItems لازم تتغير معاه (التقارير بتقرا منها)
+      if (paymentItem !== orig.paymentItem) {
+        const parts = paymentItem.split('+').map(s => s.trim()).filter(Boolean);
+        const base = Number(orig.totalDue) || amount;
+        const share = Math.round(base / Math.max(parts.length, 1) * 100) / 100;
+        upd.paymentItems = parts.map(item => ({ item, price: share, discount: 0, netPrice: share }));
+      }
+      await db.collection('transactions').doc(editingDocId).update(upd);
+
+      // اسم الطالب اتغير — غيّره في سجل الدين المرتبط
+      if (debtId && studentName !== orig.studentName) {
+        await db.collection('debts').doc(debtId).update({ studentName, grade, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
+
+      showAlert('تم التعديل بنجاح ✓', 'success');
+      if (typeof notifyAdminActivity === 'function') {
+        notifyAdminActivity('تعديل تحصيل', editingDocId || '', { type: 'collection_edit', url: 'collection.html' });
+      }
+      closeEditModal();
+      loadTodayTransactions();
+    } catch (err) {
+      showAlert('خطأ في التعديل: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'حفظ التعديلات';
+    }
+  }
+</script>
+
+<!-- EDIT MODAL -->
+<div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:1rem">
+  <div style="background:white;border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:1.5rem;direction:rtl;font-family:Cairo,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+      <h2 style="font-size:1.1rem;font-weight:800;color:var(--primary);margin:0">✏ تعديل بيانات التحصيل</h2>
+      <button onclick="closeEditModal()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#999">✕</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">اسم الطالب</label>
+        <input id="editStudentName" type="text" class="form-input form-input-ar" placeholder="اسم الطالب" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">الصف</label>
+        <input id="editGrade" type="text" class="form-input" placeholder="مثال: Grade 3" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">المبلغ المدفوع (ج.م)</label>
+        <input id="editAmount" type="number" class="form-input" placeholder="0" min="0" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">التاريخ</label>
+        <input id="editDate" type="date" class="form-input" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">طريقة الدفع</label>
+        <select id="editPaymentType" class="form-select">
+          <option value="">اختر</option>
+          <option value="cash">نقدي</option>
+          <option value="bank_transfer">تحويل بنكي</option>
+          <option value="check">شيك</option>
+          <option value="instapay">إنستاباي</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">رقم الإيصال</label>
+        <input id="editReceiptNumber" type="text" class="form-input" placeholder="REC-2026-001" />
+      </div>
+      <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">بند الدفع</label>
+        <input id="editPaymentItem" type="text" class="form-input form-input-ar" placeholder="مثال: مصروفات دراسية" />
+      </div>
+      <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:0.82rem;font-weight:700">ملاحظات</label>
+        <textarea id="editNotes" class="form-textarea" rows="2" placeholder="ملاحظات اختيارية..."></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.75rem;margin-top:1.25rem">
+      <button id="editSaveBtn" onclick="saveEdit()" class="btn btn-primary" style="flex:1">حفظ التعديلات</button>
+      <button onclick="closeEditModal()" class="btn btn-secondary">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>تذكرة الحفلة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, #0d1b35 0%, #1a2a4a 60%, #0d1b35 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .spinner { width:52px;height:52px;border:4px solid rgba(255,255,255,0.2);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 1.25rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-screen { text-align:center;color:white; }
+    .loading-screen p { font-size:0.95rem;opacity:0.75; }
+    .error-card { background:white;border-radius:20px;padding:2.5rem 2rem;text-align:center;max-width:380px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,0.4);display:none; }
+    .error-icon { font-size:4rem;margin-bottom:1rem; }
+    .error-title { font-size:1.25rem;font-weight:900;color:#c62828;margin-bottom:0.5rem; }
+    .error-sub { font-size:0.875rem;color:#666;line-height:1.6; }
+    .error-code { font-family:monospace;background:#f5f5f5;padding:0.3rem 0.6rem;border-radius:6px;font-size:0.8rem;margin-top:0.75rem;color:#333;word-break:break-all;display:inline-block; }
+    .ticket-wrap { width:100%;max-width:400px;display:none;animation:slideUp 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+    @keyframes slideUp { from{opacity:0;transform:translateY(40px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)} }
+    .ticket-top-strip { height:8px;border-radius:20px 20px 0 0; }
+    .ticket-card { background:white;border-radius:0 0 20px 20px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.4); }
+    .ticket-header { background:linear-gradient(135deg,#1e2d5a 0%,#0d1b2e 100%);padding:1.5rem 1.5rem 1.25rem;color:white;position:relative;overflow:hidden; }
+    .ticket-header::before { content:'🎉';position:absolute;font-size:7rem;opacity:0.06;top:-1rem;left:-1.5rem;pointer-events:none; }
+    .school-lbl { font-size:0.72rem;font-weight:700;opacity:0.65;letter-spacing:0.5px;margin-bottom:0.4rem; }
+    .attendee-name { font-size:1.6rem;font-weight:900;line-height:1.2;margin-bottom:0.35rem; }
+    .attendee-sub { font-size:0.875rem;opacity:0.8; }
+    .status-badge { display:inline-flex;align-items:center;gap:0.4rem;margin-top:0.85rem;padding:0.35rem 1rem;border-radius:30px;font-size:0.82rem;font-weight:800; }
+    .s-attended { background:rgba(211,47,47,0.22);border:1.5px solid rgba(211,47,47,0.6);color:#ef9a9a; }
+    .s-registered { background:rgba(255,193,7,0.2);border:1.5px solid rgba(255,193,7,0.5);color:#ffe082; }
+    .attended-overlay { position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:2; }
+    .attended-stamp { border:4px solid rgba(211,47,47,0.5);border-radius:12px;padding:0.3rem 1rem;color:rgba(211,47,47,0.55);font-size:1.4rem;font-weight:900;transform:rotate(-15deg);letter-spacing:2px; }
+    .ticket-separator { position:relative;height:0;border-top:2px dashed #e0e4f0; }
+    .ticket-separator::before,.ticket-separator::after { content:'';position:absolute;top:-12px;width:24px;height:24px;background:linear-gradient(135deg,#0d1b35,#1a2a4a);border-radius:50%; }
+    .ticket-separator::before { right:-12px; }
+    .ticket-separator::after { left:-12px; }
+    .ticket-body { padding:1.25rem 1.5rem 1rem; }
+    .info-grid { display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem; }
+    .info-item { background:#f4f6fb;border-radius:10px;padding:0.75rem 0.875rem; }
+    .info-item.full { grid-column:1/-1; }
+    .info-lbl { font-size:0.68rem;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.2rem; }
+    .info-val { font-size:0.95rem;font-weight:800;color:#1a1a2e; }
+    .info-item.amount .info-val { font-size:1.2rem;color:#1e2d5a; }
+    .ticket-id-bar { background:#f4f6fb;border-radius:10px;padding:0.6rem 0.875rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem; }
+    .tid-lbl { font-size:0.68rem;font-weight:700;color:#999; }
+    .tid-code { font-size:0.72rem;font-family:monospace;letter-spacing:1.5px;color:#555;font-weight:700;direction:ltr; }
+    .attend-btn { display:none;width:100%;padding:0.9rem;background:#1e2d5a;color:white;border:none;border-radius:12px;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;margin-bottom:1rem;transition:opacity 0.2s,background 0.3s; }
+    .attend-btn:hover:not(:disabled) { opacity:0.88; }
+    .attend-btn.done { background:#fdecea;color:#c62828;border:2px solid #ef9a9a;cursor:default; }
+    .ticket-footer { background:#f9fafb;border-top:1px solid #e8ecf5;padding:0.875rem 1.5rem;text-align:center;font-size:0.7rem;color:#aaa;font-weight:600; }
+  </style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <p>جاري تحميل بيانات التذكرة...</p>
+</div>
+
+<div class="error-card" id="errorCard">
+  <div class="error-icon">❌</div>
+  <div class="error-title">تذكرة غير موجودة</div>
+  <div class="error-sub" id="errorMsg">الكود المدخل غير مسجل في النظام</div>
+  <div class="error-code" id="errorCode"></div>
+</div>
+
+<div class="ticket-wrap" id="ticketWrap">
+  <div class="ticket-top-strip" id="topStrip" style="background:linear-gradient(90deg,#1e2d5a,#4a6fa5)"></div>
+  <div class="ticket-card">
+    <div class="ticket-header">
+      <div class="attended-overlay" id="attendedOverlay">
+        <div class="attended-stamp">✓ دخل الحفلة</div>
+      </div>
+      <div class="school-lbl"    id="tSchool"></div>
+      <div class="attendee-name" id="tName">-</div>
+      <div class="attendee-sub"  id="tSub">-</div>
+      <div class="status-badge s-registered" id="tBadge">⏳ مسجل</div>
+    </div>
+    <div class="ticket-separator"></div>
+    <div class="ticket-body">
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-lbl">نوع التذكرة</div>
+          <div class="info-val" id="tType">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-lbl">الصف / البيان</div>
+          <div class="info-val" id="tGrade">-</div>
+        </div>
+        <div class="info-item amount">
+          <div class="info-lbl">المبلغ المدفوع</div>
+          <div class="info-val" id="tAmount">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-lbl">طريقة الدفع</div>
+          <div class="info-val" id="tPay">-</div>
+        </div>
+        <div class="info-item full" id="tAttWrap" style="display:none">
+          <div class="info-lbl">وقت الدخول</div>
+          <div class="info-val" id="tAttAt">-</div>
+        </div>
+        <div class="info-item full" id="tCompanionsWrap" style="display:none">
+          <div class="info-lbl">المرافقين</div>
+          <div class="info-val" id="tCompanions">-</div>
+        </div>
+        <div class="info-item full" id="tNotesWrap" style="display:none">
+          <div class="info-lbl">ملاحظات</div>
+          <div class="info-val" id="tNotes">-</div>
+        </div>
+        <div class="info-item full" id="tPhotoWrap" style="display:none;background:#e8f5e9;border:1.5px solid #a5d6a7">
+          <div class="info-lbl" style="color:#2e7d32">باكدج التصوير</div>
+          <div class="info-val" id="tPhoto" style="color:#1b5e20">-</div>
+        </div>
+      </div>
+      <div class="ticket-id-bar">
+        <span class="tid-lbl">كود التذكرة</span>
+        <span class="tid-code" id="tId">-</span>
+      </div>
+      <p id="attendHint" style="display:none;width:100%;padding:0.75rem;background:#f4f6fb;color:#555;border-radius:12px;font-size:0.82rem;font-weight:700;text-align:center;margin-bottom:1rem;line-height:1.5">
+        تسجيل الدخول يتم من صفحة الحفلة بواسطة الموظفين فقط
+      </p>
+    </div>
+    <div class="ticket-footer">
+      تذكرة حفلة المدرسة &nbsp;•&nbsp; <span id="tDate">-</span>
+    </div>
+  </div>
+</div>
+<script src="mock-firebase.js?v=2"></script>
+<script src="firebase-config.js?v=3.9"></script>
+<script>
+// صفحة عامة لعرض التذكرة — بدون requireAuth / layout
+const TICKET_SCHOOLS = {
+  bristol:   { name:"Bristol Language School",     p:"#1e2d5a", s:"#4a6fa5" },
+  cardiff:   { name:"Cardiff International School", p:"#6b1a1a", s:"#a05050" },
+  stanford1: { name:"Stanford Language School 1",  p:"#1a1a1a", s:"#d4a017" },
+  stanford2: { name:"Stanford Language School 2",  p:"#1a1a1a", s:"#d4a017" }
+};
+
+const PAY = { cash:"نقدي 💵", bank_transfer:"تحويل بنكي 🏦", instapay:"إنستاباي 📱", check:"شيك 📝" };
+
+const params   = new URLSearchParams(window.location.search);
+const ticketId = (params.get('id') || '').trim().toUpperCase();
+
+function showError(msg) {
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('errorCard').style.display = 'block';
+  document.getElementById('errorMsg').textContent = msg;
+  if (ticketId) document.getElementById('errorCode').textContent = 'الكود: ' + ticketId;
+}
+
+function renderTicket(d) {
+  const school = TICKET_SCHOOLS[d.schoolId];
+  const isAtt  = d.status === 'attended';
+  const isBristol = (d.schoolId === 'bristol');
+
+  if (isBristol) {
+    document.getElementById('topStrip').style.background = 'linear-gradient(90deg,#1a1a1a,#d4a843)';
+
+    const header = document.querySelector('.ticket-header');
+    if (header) {
+      header.style.background = 'linear-gradient(135deg,#c8952a 0%,#e8c96a 40%,#c8952a 70%,#b8821a 100%)';
+      header.style.color = '#1a1a1a';
+    }
+    const schoolLbl = document.querySelector('.school-lbl');
+    if (schoolLbl) schoolLbl.style.color = '#2a2a2a';
+    const nameEl = document.querySelector('.attendee-name');
+    if (nameEl) nameEl.style.color = '#1a1a1a';
+    const subEl = document.querySelector('.attendee-sub');
+    if (subEl) subEl.style.color = '#2a2a2a';
+
+    document.querySelector('.status-badge').style.background = 'rgba(0,0,0,0.12)';
+    document.querySelector('.status-badge').style.borderColor = 'rgba(0,0,0,0.3)';
+    document.querySelector('.status-badge').style.color = '#1a1a1a';
+
+    const sep = document.querySelector('.ticket-separator');
+    if (sep) {
+      sep.style.borderTopColor = '#1a1a1a';
+      sep.style.setProperty('--notch-bg','#1a1a1a');
+    }
+
+    document.querySelector('.info-item.amount .info-val').style.color = '#b8821a';
+
+  } else if (school) {
+    document.getElementById('topStrip').style.background = `linear-gradient(90deg,${school.p},${school.s})`;
+    document.querySelector('.info-item.amount .info-val').style.color = school.p;
+  }
+
+  document.getElementById('tSchool').textContent = school?.name || 'حفلة المدرسة';
+  document.getElementById('tName').textContent   = d.name || '-';
+
+  // السطر الفرعي تحت الاسم — يعرض الصف + عدد الطلاب + المرافقين
+  const _totalStu = d.totalStudents || 1;
+  const _compCount = d.companionCount || 0;
+  let subText = d.grade ? `📚 ${d.grade}` : '';
+  if (_totalStu > 1) subText += `  •  🎓 ${_totalStu} طلاب`;
+  if (_compCount > 0) subText += `  •  👤 ${_compCount} مرافق`;
+  document.getElementById('tSub').textContent = subText || '🎓 طالب';
+
+  const badge = document.getElementById('tBadge');
+  if (isAtt) {
+    badge.className = 'status-badge s-attended';
+    badge.textContent = '✅ دخل الحفلة';
+    document.getElementById('attendedOverlay').style.display = 'flex';
+    if (d.attendedAt?.toDate) {
+      document.getElementById('tAttWrap').style.display = 'block';
+      document.getElementById('tAttAt').textContent = d.attendedAt.toDate()
+        .toLocaleString('ar-EG',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    }
+  } else {
+    badge.className = 'status-badge s-registered';
+    badge.textContent = '⏳ مسجل - لم يدخل بعد';
+    document.getElementById('attendHint').style.display = 'block';
+  }
+
+  // عدد الطلاب والمرافقين
+  const totalStudents = d.totalStudents || 1;
+  const companionCount = d.companionCount || 0;
+  const companions = d.companions || [];
+
+  // tType: عرض عدد الطلاب + المرافقين
+  let typeText = `🎓 ${totalStudents} طالب`;
+  if (companionCount > 0) typeText += ` + 👤 ${companionCount} مرافق`;
+  document.getElementById('tType').textContent = typeText;
+
+  document.getElementById('tGrade').textContent  = d.grade || (d.linkedStudent ? 'مرافق لـ '+d.linkedStudent : '-');
+  document.getElementById('tAmount').textContent = d.amount ? Number(d.amount).toLocaleString('ar-EG')+' ج.م' : '-';
+  document.getElementById('tPay').textContent    = PAY[d.paymentType] || d.paymentType || '-';
+  document.getElementById('tId').textContent     = d.ticketId || ticketId;
+
+  // أسماء المرافقين
+  if (companions.length > 0) {
+    document.getElementById('tCompanionsWrap').style.display = 'block';
+    document.getElementById('tCompanions').innerHTML = companions
+      .map(c => `<span style="display:inline-block;background:#fff8e1;border:1px solid #ffe082;border-radius:12px;padding:0.1rem 0.6rem;margin:0.15rem;font-size:0.85rem">👤 ${escapeHtml(c)}</span>`)
+      .join('');
+  }
+
+  if (d.notes) {
+    document.getElementById('tNotesWrap').style.display = 'block';
+    document.getElementById('tNotes').textContent = d.notes;
+  }
+
+  // باكدج التصوير
+  if (d.photoPackage) {
+    document.getElementById('tPhotoWrap').style.display = 'block';
+    const payLabels = { cash:'نقدي', bank_transfer:'تحويل بنكي', instapay:'إنستاباي', check:'شيك' };
+    const payLbl = payLabels[d.photoPayType] || '';
+    document.getElementById('tPhoto').textContent =
+      `محجوز ✓  —  ${d.photoPrice || 0} ج.م${payLbl ? '  •  ' + payLbl : ''}`;
+  }
+
+  const reg = d.registeredAt?.toDate?.();
+  document.getElementById('tDate').textContent = reg
+    ? reg.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})
+    : (d.date || '');
+
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('ticketWrap').style.display = 'block';
+}
+
+async function loadTicket() {
+  if (!ticketId) { showError('لم يتم تحديد كود التذكرة في الرابط'); return; }
+  try {
+    // التذكرة تُحفظ بـ docId = ticketId — get واحد بدون list (قواعد الأمان)
+    const directSnap = await db.collection('partyAttendees').doc(ticketId).get();
+    if (!directSnap.exists) { showError('هذا الكود غير مسجل في النظام'); return; }
+
+    window._ticketDocId = ticketId;
+
+    db.collection('partyAttendees').doc(ticketId).onSnapshot(snap => {
+      if (!snap.exists) { showError('هذا الكود غير مسجل في النظام'); return; }
+      renderTicket(snap.data());
+    }, err => {
+      showError('خطأ في الاتصال بقاعدة البيانات:\n' + err.message);
+    });
+
+  } catch(e) {
+    showError('خطأ في الاتصال بقاعدة البيانات:\n' + e.message);
+  }
+}
+
+loadTicket();
+</script>
+</body>
+</html>
